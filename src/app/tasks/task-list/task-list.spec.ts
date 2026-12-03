@@ -1,0 +1,64 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { PAGE_SIZE } from '../tasks.service';
+import { TaskList, parsePage } from './task-list';
+
+describe('TaskList', () => {
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: '', component: TaskList }], withComponentInputBinding()),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  const lastRequest = () => http.expectOne((r) => r.url.endsWith('/rest/v1/tasks'));
+
+  it('reads search, category and page from the address', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/?q=гуми&category=avto&page=2');
+    const req = lastRequest();
+    expect(req.request.params.get('title')).toBe('ilike.*гуми*');
+    expect(req.request.params.get('category')).toBe('eq.avto');
+    expect(req.request.params.get('offset')).toBe(String(PAGE_SIZE));
+    req.flush([]);
+  });
+
+  it('ignores an unknown category and a broken page number', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/?category=nope&page=abc');
+    const req = lastRequest();
+    expect(req.request.params.has('category')).toBe(false);
+    expect(req.request.params.get('offset')).toBe('0');
+    req.flush([]);
+  });
+
+  it('shows the total and the pages', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/?page=2');
+    lastRequest().flush(
+      [{ id: 'a', title: 'Задача', category: 'avto', city: null, budget: 0, created_at: '2026-11-10T10:00:00Z' }],
+      { headers: { 'Content-Range': '5-5/12' } },
+    );
+    await harness.fixture.whenStable();
+    const text = (harness.routeNativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('12 задачи');
+    expect(text).toContain('Страница 2 от 3');
+  });
+
+  it('turns a page number from the address into a safe number', () => {
+    expect(parsePage(undefined)).toBe(1);
+    expect(parsePage('3')).toBe(3);
+    expect(parsePage('0')).toBe(1);
+    expect(parsePage('-2')).toBe(1);
+    expect(parsePage('1.5')).toBe(1);
+  });
+});

@@ -1,70 +1,68 @@
 import { Page } from '@playwright/test';
+import { DEMO_ADMIN_EMAIL, DEMO_PASSWORD, DemoTaskRow } from '../src/app/demo/demo-data';
+import { FakeSupabase } from '../src/app/demo/fake-supabase';
 
-export const TASKS = [
+/** Two tasks, enough for the list and detail tests. */
+export const TASKS: DemoTaskRow[] = [
   {
     id: '11111111-2222-3333-4444-555555555551',
     title: '[demo] Почистване на апартамент 60 кв.м',
     description: 'Основно почистване на апартамент след ремонт, включително прозорци и баня.',
-    category: 'pochistvane', city: 'София', neighborhood: 'Лозенец', budget: 80, created_at: '2026-11-10T10:00:00Z',
+    category: 'pochistvane', city: 'София', neighborhood: 'Лозенец', budget: 80,
+    created_at: '2026-11-10T10:00:00Z', bumped_at: '2026-11-10T10:00:00Z', status: 'active',
   },
   {
     id: '11111111-2222-3333-4444-555555555552',
     title: '[demo] Смяна на гуми',
     description: 'Сезонна смяна на четири гуми с баланс.',
-    category: 'avto', city: 'Шумен', neighborhood: null, budget: 40, created_at: '2026-11-09T10:00:00Z',
+    category: 'avto', city: 'Шумен', neighborhood: null, budget: 40,
+    created_at: '2026-11-09T10:00:00Z', bumped_at: '2026-11-09T10:00:00Z', status: 'active',
   },
 ];
 
-export const PASSWORD = 'correct-password';
-export const ADMIN_EMAIL = 'admin@example.com';
+/** n simple active tasks ("Задача 1" is the newest), for the page tests. */
+export function manyTasks(n: number): DemoTaskRow[] {
+  return Array.from({ length: n }, (_, i) => {
+    const date = new Date(Date.UTC(2026, 10, 28, 12) - i * 3_600_000).toISOString();
+    return {
+      id: `22222222-0000-4000-8000-${String(i + 1).padStart(12, '0')}`,
+      title: `Задача ${i + 1}`, description: 'Описание на задачата.', category: 'remonti',
+      city: 'София', neighborhood: null, budget: 10 + i, created_at: date, bumped_at: date, status: 'active',
+    };
+  });
+}
+
+export const PASSWORD = DEMO_PASSWORD;
+export const ADMIN_EMAIL = DEMO_ADMIN_EMAIL;
 
 /**
- * Answers every Supabase call the app makes, like the real API would:
- * - tasks list / one task (filters "category" and "id" are applied),
- * - sign-in: 400 for a wrong password,
- * - admin functions: only for ADMIN_EMAIL, everyone else gets FORBIDDEN.
- * Returns the list of requested URLs so tests can check what the app asked for.
+ * Answers every Supabase call the app makes with the same in-memory API the public demo uses
+ * (src/app/demo/fake-supabase.ts): filters, search, pages, sign-in (400 for a wrong password),
+ * admin functions only for ADMIN_EMAIL. The app still makes real HTTP requests; they are caught
+ * here at the network level, so headers and the interceptor are tested too.
+ * Returns the list of requested task URLs so tests can check what the app asked for.
  */
-export async function mockSupabase(page: Page): Promise<string[]> {
+export async function mockSupabase(page: Page, tasks: DemoTaskRow[] = TASKS): Promise<string[]> {
+  const api = new FakeSupabase(structuredClone(tasks), 'https://any.supabase.co');
   const requests: string[] = [];
-  let signedInEmail = '';
 
-  await page.route('**/rest/v1/tasks**', async (route) => {
-    const url = new URL(route.request().url());
-    requests.push(url.pathname + url.search);
-    const category = url.searchParams.get('category');
-    const id = url.searchParams.get('id');
-    const rows = TASKS.filter((t) => (!category || `eq.${t.category}` === category) && (!id || `eq.${t.id}` === id));
-    await route.fulfill({ json: rows });
-  });
-
-  await page.route('**/auth/v1/token**', async (route) => {
-    const { email, password } = route.request().postDataJSON() as { email: string; password: string };
-    if (password !== PASSWORD) {
-      await route.fulfill({ status: 400, json: { error: 'invalid_grant', error_description: 'Invalid login credentials' } });
-      return;
-    }
-    signedInEmail = email;
-    await route.fulfill({ json: { access_token: `token-for-${email}`, expires_in: 3600, user: { id: 'u1', email } } });
-  });
-
-  await page.route('**/rest/v1/rpc/admin_**', async (route) => {
-    const auth = route.request().headers()['authorization'] ?? '';
-    const isAdmin = signedInEmail === ADMIN_EMAIL && auth === `Bearer token-for-${ADMIN_EMAIL}`;
-    if (!isAdmin) {
-      await route.fulfill({ status: 400, json: { code: 'P0001', message: 'FORBIDDEN' } });
-      return;
-    }
-    if (route.request().url().endsWith('admin_dashboard_stats')) {
-      await route.fulfill({
-        json: {
-          total_users: 128, new_users_7d: 4, total_tasks: 31, active_tasks: 12, tasks_7d: 3,
-          unlocks_total: 57, revenue_total: 245.5, revenue_30d: 40, moderation_pending: 2, pending_reports: 1,
-        },
-      });
-    } else {
-      await route.fulfill({ json: [{ month: '2026-10-01', sales_count: 5, net_eur: 40 }] });
-    }
+  await page.route(/\/(rest|auth)\/v1\//, async (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    if (url.pathname.endsWith('/rest/v1/tasks')) requests.push(url.pathname + decodeURIComponent(url.search));
+    const headers = await req.allHeaders();
+    const res = api.handle({
+      method: req.method(),
+      url: req.url(),
+      body: req.postData() ? req.postDataJSON() : null,
+      authorization: headers['authorization'] ?? null,
+      prefer: headers['prefer'] ?? null,
+    });
+    await route.fulfill({
+      status: res.status,
+      json: res.body,
+      headers: { ...res.headers, 'Access-Control-Expose-Headers': 'Content-Range' },
+    });
   });
 
   return requests;

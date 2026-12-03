@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../environments/environment';
 import { supabaseInterceptor } from '../core/supabase.interceptor';
-import { TasksService } from './tasks.service';
+import { PAGE_SIZE, TasksService, cleanSearch, totalFromContentRange } from './tasks.service';
 
 describe('TasksService', () => {
   let service: TasksService;
@@ -19,26 +19,62 @@ describe('TasksService', () => {
 
   afterEach(() => http.verify()); // no unexpected requests
 
-  it('asks only for active tasks, newest first, and sends the public key', () => {
+  const all = { q: '', category: '', page: 1 };
+
+  it('asks for the first page of active tasks, newest first, with the total, and sends the public key', () => {
     let result: unknown;
-    service.listActive().subscribe((tasks) => (result = tasks));
+    service.search(all).subscribe((page) => (result = page));
 
     const req = http.expectOne((r) => r.url === `${environment.supabaseUrl}/rest/v1/tasks`);
     expect(req.request.method).toBe('GET');
     expect(req.request.params.get('status')).toBe('eq.active');
-    expect(req.request.params.get('order')).toBe('bumped_at.desc');
+    expect(req.request.params.get('order')).toBe('bumped_at.desc,id.desc');
+    expect(req.request.params.get('limit')).toBe(String(PAGE_SIZE));
+    expect(req.request.params.get('offset')).toBe('0');
     expect(req.request.params.has('category')).toBe(false);
+    expect(req.request.params.has('title')).toBe(false);
+    expect(req.request.headers.get('Prefer')).toBe('count=exact');
     expect(req.request.headers.get('apikey')).toBe(environment.supabaseKey);
 
-    req.flush([{ id: '1', title: 'Почистване на апартамент', category: 'pochistvane', city: 'София', budget: 80, created_at: '2026-11-10T10:00:00Z' }]);
-    expect(result).toHaveLength(1);
+    req.flush(
+      [{ id: '1', title: 'Почистване на апартамент', category: 'pochistvane', city: 'София', budget: 80, created_at: '2026-11-10T10:00:00Z' }],
+      { headers: { 'Content-Range': '0-0/23' } },
+    );
+    expect(result).toMatchObject({ total: 23, tasks: [{ id: '1' }] });
   });
 
-  it('filters by category when one is chosen', () => {
-    service.listActive('avto').subscribe();
+  it('page 3 skips two pages; category and search text become filters', () => {
+    service.search({ q: '  смяна   на гуми ', category: 'avto', page: 3 }).subscribe();
     const req = http.expectOne((r) => r.url.endsWith('/rest/v1/tasks'));
+    expect(req.request.params.get('offset')).toBe(String(2 * PAGE_SIZE));
     expect(req.request.params.get('category')).toBe('eq.avto');
+    expect(req.request.params.get('title')).toBe('ilike.*смяна на гуми*');
     req.flush([]);
+  });
+
+  it('a page after the last one (416 from PostgREST) is an empty page with the real total', () => {
+    let result: unknown;
+    service.search({ ...all, page: 9 }).subscribe((page) => (result = page));
+    http
+      .expectOne((r) => r.url.endsWith('/rest/v1/tasks'))
+      .flush({ code: 'PGRST103' }, { status: 416, statusText: 'Range Not Satisfiable', headers: { 'Content-Range': '*/7' } });
+    expect(result).toEqual({ tasks: [], total: 7 });
+  });
+
+  it('other errors are passed on to the page', () => {
+    let failed = false;
+    service.search(all).subscribe({ error: () => (failed = true) });
+    http.expectOne((r) => r.url.endsWith('/rest/v1/tasks')).flush(null, { status: 500, statusText: 'Server Error' });
+    expect(failed).toBe(true);
+  });
+
+  it('cleans the search text and reads the total from Content-Range', () => {
+    expect(cleanSearch('a')).toBe('');
+    expect(cleanSearch(' *%гуми,(16)  ')).toBe('гуми 16');
+    expect(totalFromContentRange('0-4/23')).toBe(23);
+    expect(totalFromContentRange('*/0')).toBe(0);
+    expect(totalFromContentRange('0-4/*')).toBeNull();
+    expect(totalFromContentRange(null)).toBeNull();
   });
 
   it('reads one task by id and returns it', () => {

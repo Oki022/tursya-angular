@@ -1,9 +1,21 @@
 <section class="list">
-  <div class="toolbar">
-    <h1>Активни задачи</h1>
+  <h1>Активни задачи</h1>
+
+  <div class="filters" role="search">
+    <label class="grow">
+      Търсене
+      <input
+        type="search"
+        [value]="searchText()"
+        (input)="onSearchInput($event)"
+        placeholder="напр. гуми, почистване"
+        autocomplete="off"
+        maxlength="60"
+      />
+    </label>
     <label>
       Категория
-      <select [value]="category()" (change)="onCategoryChange($event)">
+      <select [value]="query().category" (change)="onCategoryChange($event)">
         <option value="">Всички</option>
         @for (c of categories; track c[0]) {
           <option [value]="c[0]">{{ c[1] }}</option>
@@ -14,14 +26,23 @@
 
   @switch (state().status) {
     @case ('loading') {
-      <p class="muted">Зареждане…</p>
+      <p class="muted" data-testid="loading">Зареждане…</p>
     }
     @case ('error') {
-      <p class="error">Задачите не можаха да се заредят. Провери връзката и настройките.</p>
+      <div class="error" role="alert">
+        <p>Задачите не можаха да се заредят. Провери връзката и опитай отново.</p>
+        <button type="button" class="secondary" (click)="retry()">Опитай отново</button>
+      </div>
     }
     @case ('ready') {
       @let s = state();
       @if (s.status === 'ready') {
+        @if (s.total > 0) {
+          <p class="count muted" aria-live="polite" data-testid="result-count">
+            {{ s.total === 1 ? '1 задача' : s.total + ' задачи' }}
+          </p>
+        }
+
         @for (task of s.tasks; track task.id) {
           <a class="card" data-testid="task-card" [routerLink]="['/task', task.id]">
             <h2>{{ task.title }}</h2>
@@ -39,7 +60,31 @@
             </p>
           </a>
         } @empty {
-          <p class="muted">Няма активни задачи в тази категория.</p>
+          <div class="empty" aria-live="polite" data-testid="empty">
+            <p class="muted">
+              @if (hasFilters()) { Няма задачи по тези критерии. } @else { Все още няма активни задачи. }
+            </p>
+            @if (hasFilters()) {
+              <button type="button" class="secondary" (click)="clearFilters()">Изчисти филтрите</button>
+            }
+          </div>
+        }
+
+        @if (pageCount() > 1) {
+          @let page = query().page;
+          <nav class="pager" aria-label="Страници">
+            @if (page > 1) {
+              <a [routerLink]="[]" [queryParams]="pageParams(page - 1)" queryParamsHandling="merge" rel="prev">← Назад</a>
+            } @else {
+              <span class="disabled" aria-hidden="true">← Назад</span>
+            }
+            <span data-testid="page-info">Страница {{ page }} от {{ pageCount() }}</span>
+            @if (page < pageCount()) {
+              <a [routerLink]="[]" [queryParams]="pageParams(page + 1)" queryParamsHandling="merge" rel="next">Напред →</a>
+            } @else {
+              <span class="disabled" aria-hidden="true">Напред →</span>
+            }
+          </nav>
         }
       }
     }

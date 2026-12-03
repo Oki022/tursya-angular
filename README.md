@@ -22,7 +22,9 @@ Demo sign-in: `admin@demo.bg` (staff) or `user@demo.bg`, password `demo1234`.
 
 ## Features
 
-- **Task list** (`/`): newest active tasks, filter by category.
+- **Task list** (`/`): newest active tasks; search in titles while typing, category filter and pages.
+  The filters live in the address (`/?q=гуми&category=avto&page=2`), so links can be shared and
+  reload and the back button keep the list.
 - **Task detail** (`/task/:id`): full description; "not found" for hidden, deleted or broken links.
 - **Sign-in** (`/login`): email and password through the Supabase Auth REST API.
 - **Admin statistics** (`/admin`): user, task and revenue numbers, for staff only.
@@ -34,6 +36,9 @@ Demo sign-in: `admin@demo.bg` (staff) or `user@demo.bg`, password `demo1234`.
 | Standalone components, new control flow (`@if`, `@for`, `@switch`, `@let`) | every page |
 | Signals, `computed`, `toSignal` / `toObservable` | `TaskList`, `TaskDetail`, `AuthService` |
 | RxJS: `switchMap` (cancel the old request when the filter changes), `forkJoin` (two requests in parallel) | `TaskList`, `AdminService` |
+| RxJS search: `debounceTime` (wait for a pause in typing), `distinctUntilChanged`, `filter`, `takeUntilDestroyed` | `TaskList` |
+| The URL as state: query parameters bound to inputs, `linkedSignal` for the search box, `effect` | `TaskList` |
+| Pages with `limit` / `offset` and the total from the `Content-Range` header (`Prefer: count=exact`), 416 handling | `TasksService` |
 | Services and dependency injection (`inject()`) | `TasksService`, `AuthService`, `AdminService` |
 | `HttpClient` and a functional HTTP interceptor (API key, bearer token) | `core/supabase.interceptor.ts` |
 | Routing, route parameters bound to component inputs (`withComponentInputBinding`) | `app.routes.ts`, `TaskDetail` |
@@ -57,10 +62,12 @@ Demo sign-in: `admin@demo.bg` (staff) or `user@demo.bg`, password `demo1234`.
 
 | Type | Tool | Count | Command |
 |---|---|---|---|
-| Unit and component tests | Vitest, `TestBed`, `HttpTestingController` | 29 | `npm test` |
-| End-to-end tests | Playwright, Supabase API replaced with fixed answers (`e2e/mock-api.ts`) | 6 | `npm run e2e` |
+| Unit and component tests | Vitest, `TestBed`, `HttpTestingController`, `RouterTestingHarness` | 38 | `npm test` |
+| End-to-end tests | Playwright, Supabase API answered by the same fake API as the demo (`e2e/mock-api.ts`) | 10 | `npm run e2e` |
 
-The end-to-end tests need no network, accounts or secrets, so they always see the same data.
+The end-to-end tests need no network, accounts or secrets, so they always see the same data. The app still
+makes real HTTP requests; they are caught at the network level and answered by `FakeSupabase`
+(`src/app/demo`), so the public demo's API is tested by the same suite.
 
 **CI** (`.github/workflows/ci.yml`, GitHub Actions): every push and pull request runs both test suites and a
 production build; pushes to `main` then publish the build to GitHub Pages.
