@@ -16,6 +16,11 @@
     @case ('ready') {
       @if (s.status === 'ready') {
         <article data-testid="task-detail">
+          @if (s.task.status !== 'active') {
+            <p class="status" data-testid="task-status">
+              @if (s.task.status === 'pending') { Чака проверка. Само ти я виждаш. } @else { Задачата не е активна. }
+            </p>
+          }
           <h1>{{ s.task.title }}</h1>
           <p class="meta">
             {{ s.task.category | categoryName }}
@@ -30,6 +35,9 @@
             }
           </p>
           <p class="description">{{ s.task.description }}</p>
+          @if (isMine()) {
+            <a class="edit" [routerLink]="['/task', s.task.id, 'edit']">Редактирай</a>
+          }
         </article>
       }
     }

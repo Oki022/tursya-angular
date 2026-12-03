@@ -3,6 +3,7 @@
   <span class="tag">{{ demo ? 'Angular demo · sample data' : 'Angular demo · test data' }}</span>
   <span class="spacer"></span>
   @if (auth.session(); as s) {
+    <a routerLink="/new" class="link strong">+ Нова задача</a>
     <a routerLink="/admin" class="link">Статистика</a>
     <span class="who" data-testid="signed-in-as">{{ s.email }}</span>
     <button type="button" class="link" (click)="signOut()">Изход</button>
@@ -11,5 +12,11 @@
   }
 </header>
 <main>
+  @if (flash.message(); as message) {
+    <p class="flash" role="status" data-testid="flash">
+      {{ message }}
+      <button type="button" (click)="flash.clear()" aria-label="Затвори">✕</button>
+    </p>
+  }
   <router-outlet />
 </main>

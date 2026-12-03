@@ -3,7 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../environments/environment';
 import { supabaseInterceptor } from '../core/supabase.interceptor';
-import { PAGE_SIZE, TasksService, cleanSearch, totalFromContentRange } from './tasks.service';
+import { TaskInput } from './task.model';
+import { PAGE_SIZE, TaskSaveError, TasksService, cleanSearch, totalFromContentRange } from './tasks.service';
 
 describe('TasksService', () => {
   let service: TasksService;
@@ -101,5 +102,62 @@ describe('TasksService', () => {
     service.getById('abc').subscribe((task) => (result = task));
     http.expectNone((r) => r.url.endsWith('/rest/v1/tasks'));
     expect(result).toBeNull();
+  });
+
+  describe('saving', () => {
+    const input: TaskInput = {
+      title: 'Боядисване на две стаи',
+      description: 'Две стаи по 12 кв.м, стените са шпакловани, боята е осигурена.',
+      category: 'remonti',
+      city: 'Пловдив',
+      neighborhood: null,
+      budget: 250,
+    };
+
+    it('creates a task as the signed-in user and returns the new row', () => {
+      let result: unknown;
+      service.create('user-1', input).subscribe((r) => (result = r));
+      const req = http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/rest/v1/tasks'));
+      expect(req.request.body).toEqual({ ...input, user_id: 'user-1', status: 'active' });
+      expect(req.request.headers.get('Prefer')).toBe('return=representation');
+      expect(req.request.params.get('select')).toBe('id,status');
+      req.flush([{ id: 'new-id', status: 'active' }], { status: 201, statusText: 'Created' });
+      expect(result).toEqual({ id: 'new-id', status: 'active' });
+    });
+
+    it("turns a database trigger's error into a code", () => {
+      let error: unknown;
+      service.create('user-1', input).subscribe({ error: (e) => (error = e) });
+      http
+        .expectOne((r) => r.method === 'POST')
+        .flush({ code: 'P0001', message: 'PHONE_NOT_VERIFIED' }, { status: 400, statusText: 'Bad Request' });
+      expect(error).toBeInstanceOf(TaskSaveError);
+      expect((error as TaskSaveError).code).toBe('PHONE_NOT_VERIFIED');
+    });
+
+    it('edits through update_own_task; { ok: false } becomes an error', () => {
+      let result: unknown;
+      service.update('t1', input).subscribe((r) => (result = r));
+      const ok = http.expectOne((r) => r.url.endsWith('/rest/v1/rpc/update_own_task'));
+      expect(ok.request.body).toMatchObject({ _task_id: 't1', _title: input.title, _budget: 250, _city: 'Пловдив' });
+      ok.flush({ ok: true, pending: true });
+      expect(result).toEqual({ pending: true });
+
+      let error: unknown;
+      service.update('t1', input).subscribe({ error: (e) => (error = e) });
+      http.expectOne((r) => r.url.endsWith('/rest/v1/rpc/update_own_task')).flush({ ok: false, error: 'FORBIDDEN' });
+      expect((error as TaskSaveError).code).toBe('FORBIDDEN');
+    });
+
+    it('looks for an active task of mine with the same title, except the one being edited', () => {
+      let result: unknown;
+      service.ownActiveTitleExists('user-1', 'Смяна на гуми', 't1').subscribe((r) => (result = r));
+      const req = http.expectOne((r) => r.url.endsWith('/rest/v1/tasks'));
+      expect(req.request.params.get('user_id')).toBe('eq.user-1');
+      expect(req.request.params.get('title')).toBe('eq.Смяна на гуми');
+      expect(req.request.params.get('id')).toBe('neq.t1');
+      req.flush([{ id: 'other' }]);
+      expect(result).toBe(true);
+    });
   });
 });

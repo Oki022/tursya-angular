@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { DEMO_MONTHS } from '../src/app/demo/demo-data';
-import { ADMIN_EMAIL, TASKS, manyTasks, mockSupabase, signIn } from './mock-api';
+import { ADMIN_EMAIL, TASKS, USER_EMAIL, manyTasks, mockSupabase, signIn } from './mock-api';
 
 test.describe('tasks', () => {
   test('lists active tasks and opens one', async ({ page }) => {
@@ -143,5 +143,135 @@ test.describe('search and pages', () => {
     fail = false;
     await page.getByRole('button', { name: 'Опитай отново' }).click();
     await expect(page.getByTestId('task-card')).toHaveCount(2);
+  });
+});
+
+test.describe('create and edit a task', () => {
+  const title = 'Монтаж на кухненски шкафове';
+  const description = 'Шест горни и четири долни шкафа, всичко е купено и сглобено.';
+
+  async function signInAs(page: import('@playwright/test').Page, email: string, returnUrl = '/') {
+    await page.goto(`/login?returnUrl=${encodeURIComponent(returnUrl)}`);
+    await signIn(page, email);
+    await expect(page).toHaveURL(returnUrl);
+  }
+
+  test('a guest is sent to sign in first and comes back to the form', async ({ page }) => {
+    await mockSupabase(page);
+    await page.goto('/new');
+    await expect(page).toHaveURL('/login?returnUrl=%2Fnew');
+    await signIn(page, USER_EMAIL);
+    await expect(page).toHaveURL('/new');
+    await expect(page.getByRole('heading', { name: 'Нова задача' })).toBeVisible();
+  });
+
+  test('new task in three steps: errors per step, detail lines, publish, then it is first in the list', async ({ page }) => {
+    await mockSupabase(page);
+    await signInAs(page, USER_EMAIL);
+    await page.getByRole('link', { name: '+ Нова задача' }).click();
+
+    await page.getByRole('button', { name: 'Напред →' }).click();
+    await expect(page.getByText('Попълни това поле.')).toHaveCount(3);
+
+    await page.getByLabel('Заглавие').fill('Шкафове');
+    await page.getByLabel('Заглавие').blur();
+    await expect(page.getByText('Заглавието трябва да е поне 10 символа.')).toBeVisible();
+    await page.getByLabel('Заглавие').fill(title);
+    await page.getByLabel('Категория').selectOption('remonti');
+    await page.getByLabel('Описание').fill(description);
+    await page.getByRole('button', { name: '+ Добави подробност' }).click();
+    await page.getByLabel('Подробност 1', { exact: true }).fill('Има асансьор');
+    await page.getByRole('button', { name: 'Напред →' }).click();
+
+    await expect(page.getByLabel('Град')).toBeVisible();
+    await page.getByLabel('Град').fill('Варна');
+    await page.getByLabel('Бюджет (€)').fill('3');
+    await page.getByRole('button', { name: 'Напред →' }).click();
+    await expect(page.getByText('Поне 5 €.')).toBeVisible();
+    await page.getByLabel('Бюджет (€)').fill('180');
+    await page.getByRole('button', { name: 'Напред →' }).click();
+
+    await expect(page.getByTestId('review')).toContainText(title);
+    await expect(page.getByTestId('review')).toContainText('• Има асансьор');
+    await page.getByRole('button', { name: 'Публикувай' }).click();
+
+    await expect(page).toHaveURL(/\/task\/[0-9a-f-]{36}$/);
+    await expect(page.getByTestId('flash')).toHaveText(/Задачата е публикувана\./);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+    await expect(page.locator('.description')).toContainText('• Има асансьор');
+
+    await page.getByRole('link', { name: '← Всички задачи' }).click();
+    await expect(page.getByTestId('flash')).toHaveCount(0); // the message is shown once
+    await expect(page.getByTestId('task-card').first()).toContainText(title);
+  });
+
+  test('the same title as one of my active tasks is refused while typing', async ({ page }) => {
+    await mockSupabase(page);
+    await signInAs(page, USER_EMAIL, '/new');
+    await page.getByLabel('Заглавие').fill(TASKS[1].title);
+    await page.getByLabel('Заглавие').blur();
+    await expect(page.getByText('Вече имаш активна задача с това заглавие.')).toBeVisible();
+  });
+
+  test('the author edits a task; someone else cannot', async ({ page }) => {
+    await mockSupabase(page);
+    await signInAs(page, USER_EMAIL);
+
+    await page.goto(`/task/${TASKS[0].id}`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(TASKS[0].title);
+    await expect(page.getByRole('link', { name: 'Редактирай' })).toHaveCount(0);
+    await page.goto(`/task/${TASKS[0].id}/edit`);
+    await expect(page.getByTestId('forbidden')).toBeVisible();
+
+    await page.goto(`/task/${TASKS[1].id}`);
+    await page.getByRole('link', { name: 'Редактирай' }).click();
+    await expect(page.getByLabel('Заглавие')).toHaveValue(TASKS[1].title);
+    await page.getByRole('button', { name: 'Напред →' }).click();
+    await page.getByLabel('Бюджет (€)').fill('55');
+    await page.getByRole('button', { name: 'Напред →' }).click();
+    await page.getByRole('button', { name: 'Запази промените' }).click();
+
+    await expect(page).toHaveURL(`/task/${TASKS[1].id}`);
+    await expect(page.getByTestId('flash')).toHaveText(/Промените са запазени\./);
+    await expect(page.locator('.price')).toContainText('55');
+  });
+
+  test('leaving the form with changes asks first', async ({ page }) => {
+    await mockSupabase(page);
+    await signInAs(page, USER_EMAIL, '/new');
+    await page.getByLabel('Заглавие').fill('Нещо започнато');
+
+    const questions: string[] = [];
+    page.once('dialog', (d) => { questions.push(d.message()); void d.dismiss(); });
+    await page.getByRole('link', { name: 'ТърсяБГ' }).click();
+    await expect(page).toHaveURL('/new');
+    expect(questions[0]).toContain('незапазени промени');
+
+    page.once('dialog', (d) => void d.accept());
+    await page.getByRole('link', { name: 'ТърсяБГ' }).click();
+    await expect(page).toHaveURL('/');
+  });
+
+  test("the server's refusal is shown in words", async ({ page }) => {
+    await mockSupabase(page);
+    // Added last, so it runs first: the database trigger refuses the new row.
+    await page.route(
+      (url) => url.pathname.endsWith('/rest/v1/tasks'),
+      (route) =>
+        route.request().method() === 'POST'
+          ? route.fulfill({ status: 400, json: { code: 'P0001', message: 'PHONE_NOT_VERIFIED' } })
+          : route.fallback(),
+    );
+    await signInAs(page, USER_EMAIL, '/new');
+    await page.getByLabel('Заглавие').fill(title);
+    await page.getByLabel('Категория').selectOption('remonti');
+    await page.getByLabel('Описание').fill(description);
+    await page.getByRole('button', { name: 'Напред →' }).click();
+    await page.getByLabel('Град').fill('Варна');
+    await page.getByLabel('Бюджет (€)').fill('180');
+    await page.getByRole('button', { name: 'Напред →' }).click();
+    await page.getByRole('button', { name: 'Публикувай' }).click();
+    await expect(page.getByRole('alert')).toHaveText('Потвърди телефона си в профила, за да публикуваш задачи.');
+    await expect(page).toHaveURL('/new');
   });
 });

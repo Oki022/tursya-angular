@@ -13,6 +13,20 @@ export interface Task {
 export interface TaskDetail extends Task {
   description: string;
   neighborhood: string | null;
+  /** The author: only they may edit it. */
+  user_id: string;
+  /** "pending" = waiting for review (only the author can see it then). */
+  status: string;
+}
+
+/** What the create and edit form sends. */
+export interface TaskInput {
+  title: string;
+  description: string;
+  category: string;
+  city: string;
+  neighborhood: string | null;
+  budget: number;
 }
 
 /** Supabase task ids are UUIDs; anything else cannot be a task. */

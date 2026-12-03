@@ -7,3 +7,5 @@ h1 { margin: 0 0 6px; font-size: 1.4rem; overflow-wrap: anywhere; }
 .description { white-space: pre-line; line-height: 1.5; background: #fff; border: 1px solid #e5e5e5; border-radius: 12px; padding: 12px 14px; overflow-wrap: anywhere; }
 .muted { color: #777; }
 .error { color: #c92a2a; }
+.status { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: #fff4e6; color: #a5510b; font-size: 0.9rem; }
+.edit { display: inline-block; padding: 9px 16px; border: 1px solid #e8590c; border-radius: 10px; color: #e8590c; font-weight: 600; text-decoration: none; }

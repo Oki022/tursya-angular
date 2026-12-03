@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse, HttpParams, HttpResponse } from '@angula
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { Task, TaskDetail, UUID_PATTERN } from './task.model';
+import { Task, TaskDetail, TaskInput, UUID_PATTERN } from './task.model';
 
 /** Tasks per page on the list. */
 export const PAGE_SIZE = 5;
@@ -70,11 +70,87 @@ export class TasksService {
   getById(id: string): Observable<TaskDetail | null> {
     if (!UUID_PATTERN.test(id)) return of(null);
     const params = new HttpParams()
-      .set('select', 'id,title,description,category,city,neighborhood,budget,created_at')
+      .set('select', 'id,title,description,category,city,neighborhood,budget,created_at,user_id,status')
       .set('id', `eq.${id}`)
       .set('limit', 1);
     return this.http.get<TaskDetail[]>(this.url, { params }).pipe(map((rows) => rows[0] ?? null));
   }
+
+  /**
+   * New task (POST /rest/v1/tasks). Row Level Security only allows user_id = the signed-in user.
+   * Database triggers check the text, phone verification, the monthly limit and moderation; a
+   * held task comes back with status "pending".
+   * "Prefer: return=representation" makes PostgREST answer with the new row.
+   */
+  create(userId: string, input: TaskInput): Observable<{ id: string; status: string }> {
+    return this.http
+      .post<{ id: string; status: string }[]>(
+        this.url,
+        { ...input, user_id: userId, status: 'active' },
+        { params: { select: 'id,status' }, headers: { Prefer: 'return=representation' } },
+      )
+      .pipe(
+        map((rows) => rows[0]),
+        catchError((e: unknown) => throwError(() => new TaskSaveError(serverErrorCode(e)))),
+      );
+  }
+
+  /**
+   * Edit through the database function update_own_task, which checks the author, runs the same
+   * moderation as a new task and answers { ok, error } or { ok, pending }.
+   */
+  update(id: string, input: TaskInput): Observable<{ pending: boolean }> {
+    return this.http
+      .post<{ ok: boolean; error?: string; pending?: boolean }>(`${environment.supabaseUrl}/rest/v1/rpc/update_own_task`, {
+        _task_id: id,
+        _title: input.title,
+        _description: input.description,
+        _category: input.category,
+        _budget: input.budget,
+        _city: input.city,
+        _neighborhood: input.neighborhood,
+      })
+      .pipe(
+        catchError((e: unknown) => throwError(() => new TaskSaveError(serverErrorCode(e)))),
+        map((r) => {
+          if (!r.ok) throw new TaskSaveError(r.error ?? 'UNKNOWN');
+          return { pending: r.pending === true };
+        }),
+      );
+  }
+
+  /** Does this user already have an active task with exactly this title (except one)? */
+  ownActiveTitleExists(userId: string, title: string, exceptId?: string): Observable<boolean> {
+    let params = new HttpParams()
+      .set('select', 'id')
+      .set('user_id', `eq.${userId}`)
+      .set('status', 'eq.active')
+      .set('title', `eq.${title}`)
+      .set('limit', 1);
+    if (exceptId) params = params.set('id', `neq.${exceptId}`);
+    return this.http.get<{ id: string }[]>(this.url, { params }).pipe(map((rows) => rows.length > 0));
+  }
+}
+
+/** A save that the server refused; `code` is turned into a message by issueMessage(). */
+export class TaskSaveError extends Error {
+  constructor(readonly code: string) {
+    super(code);
+  }
+}
+
+/**
+ * The error code from a PostgREST error. A trigger's RAISE EXCEPTION 'PHONE_NOT_VERIFIED' arrives
+ * as { code: 'P0001', message: 'PHONE_NOT_VERIFIED' }; a refused row as a 401/403.
+ */
+export function serverErrorCode(e: unknown): string {
+  if (!(e instanceof HttpErrorResponse)) return 'UNKNOWN';
+  const message = (e.error as { message?: unknown } | null)?.message;
+  if (typeof message === 'string' && /^[A-Z_]+(:[A-Za-z_]*)?$/.test(message)) return message;
+  if (e.status === 401) return 'NOT_SIGNED_IN';
+  if (e.status === 403) return 'FORBIDDEN';
+  if (e.status === 429) return 'RATE_LIMITED';
+  return 'UNKNOWN';
 }
 
 /**

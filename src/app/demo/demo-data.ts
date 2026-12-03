@@ -5,9 +5,18 @@ export const DEMO_PASSWORD = 'demo1234';
 export const DEMO_ADMIN_EMAIL = 'admin@demo.bg';
 export const DEMO_USER_EMAIL = 'user@demo.bg';
 
-/** A task row as the fake backend stores it (status and bumped_at are not shown in the app). */
+/** The user id the demo backend gives an account (stands in for Supabase's UUID). */
+export function demoUserId(email: string): string {
+  return `demo-user:${email.toLowerCase()}`;
+}
+
+/** Author of the sample tasks that are not the demo user's. */
+const SOMEONE = demoUserId('someone@demo.bg');
+const ME = demoUserId(DEMO_USER_EMAIL);
+
+/** A task row as the fake backend stores it. */
 export interface DemoTaskRow extends TaskDetail {
-  status: 'active' | 'assigned' | 'inactive';
+  status: 'active' | 'pending' | 'assigned' | 'inactive';
   bumped_at: string;
 }
 
@@ -23,6 +32,7 @@ const task = (
   budget: number,
   daysAgo: number,
   status: DemoTaskRow['status'] = 'active',
+  user_id = SOMEONE,
 ): DemoTaskRow => ({
   id: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
   title,
@@ -34,16 +44,20 @@ const task = (
   created_at: day(daysAgo),
   bumped_at: day(daysAgo),
   status,
+  user_id,
 });
 
-/** Sample tasks (invented, not real posts). One is not active and must never be listed. */
+/**
+ * Sample tasks (invented, not real posts). One is not active and must never be listed.
+ * Three belong to user@demo.bg, so the demo can show editing.
+ */
 export const DEMO_TASKS: DemoTaskRow[] = [
   task(1, 'pochistvane', 'Основно почистване на апартамент 60 кв.м',
     'Почистване след ремонт: прозорци, баня, кухня и подове. Апартаментът е празен.',
     'София', 'Лозенец', 80, 0),
   task(2, 'avto', 'Смяна на зимни гуми с баланс',
     'Четири гуми на джанти 16", смяна и баланс. Удобно е събота сутрин.',
-    'Шумен', null, 40, 1),
+    'Шумен', null, 40, 1, 'active', ME),
   task(3, 'remonti', 'Боядисване на две стаи',
     'Две стаи по 12 кв.м, стените са шпакловани. Боята е осигурена.',
     'Пловдив', 'Кършияка', 250, 1),
@@ -52,7 +66,7 @@ export const DEMO_TASKS: DemoTaskRow[] = [
     'Варна', 'Чайка', 0, 2),
   task(5, 'it', 'Настройка на Wi-Fi мрежа в къща',
     'Слаб сигнал на втория етаж. Търся човек да предложи и монтира решение.',
-    'София', 'Бояна', 120, 3),
+    'София', 'Бояна', 120, 3, 'active', ME),
   task(6, 'gradina', 'Косене на двор 400 кв.м',
     'Еднократно косене и събиране на тревата. Има ток за косачка.',
     'Русе', null, 60, 4),
@@ -67,7 +81,7 @@ export const DEMO_TASKS: DemoTaskRow[] = [
     'Пловдив', 'Тракия', 50, 6),
   task(11, 'domashni', 'Разходка на куче през работните дни',
     'Спокоен лабрадор, по 45 минути на обяд, понеделник до петък.',
-    'Варна', 'Левски', 15, 7),
+    'Варна', 'Левски', 15, 7, 'active', ME),
   task(12, 'foto', 'Фотограф за детски рожден ден',
     'Два часа снимки в заведение, около 20 деца. Нужни са обработени снимки.',
     'София', 'Люлин', 150, 8),

@@ -1,0 +1,154 @@
+<section class="task-form">
+  @let s = load();
+  @switch (s.status) {
+    @case ('loading') {
+      <p class="muted">Зареждане…</p>
+    }
+    @case ('not-found') {
+      <h1>Задачата не е намерена</h1>
+      <a routerLink="/">← Всички задачи</a>
+    }
+    @case ('forbidden') {
+      <h1 data-testid="forbidden">Нямаш право да редактираш тази задача</h1>
+      <p class="muted">Само авторът ѝ може да я променя.</p>
+      <a [routerLink]="['/task', id()]">← Към задачата</a>
+    }
+    @case ('error') {
+      <p class="error" role="alert">Задачата не можа да се зареди. Опитай отново.</p>
+    }
+    @default {
+      <h1>{{ isEdit() ? 'Редакция на задача' : 'Нова задача' }}</h1>
+
+      <ol class="steps" aria-label="Стъпки">
+        @for (name of steps; track name; let i = $index) {
+          <li [class.current]="i === step()" [class.done]="i < step()">
+            <button type="button" (click)="goTo(i)" [disabled]="i >= step()" [attr.aria-current]="i === step() ? 'step' : null">
+              <span class="num">{{ i + 1 }}</span> {{ name }}
+            </button>
+          </li>
+        }
+      </ol>
+
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        @if (step() === 0) {
+          <fieldset formGroupName="what">
+            <legend class="sr-only">Какво трябва да се направи</legend>
+
+            <label for="title">Заглавие</label>
+            <input id="title" formControlName="title" [attr.maxlength]="rules.title.max" placeholder="напр. Боядисване на две стаи" />
+            @let titleCtrl = form.controls.what.controls.title;
+            @if (titleCtrl.pending) {
+              <p class="hint">Проверка…</p>
+            } @else if (errorOf(titleCtrl); as err) {
+              <p class="field-error">{{ err }}</p>
+            } @else {
+              <p class="hint">{{ rules.title.min }}–{{ rules.title.max }} символа, поне {{ rules.title.minWords }} думи.</p>
+            }
+
+            <label for="category">Категория</label>
+            <select id="category" formControlName="category">
+              <option value="" disabled>Избери категория</option>
+              @for (c of categories; track c[0]) {
+                <option [value]="c[0]">{{ c[1] }}</option>
+              }
+            </select>
+            @if (errorOf(form.controls.what.controls.category); as err) {
+              <p class="field-error">{{ err }}</p>
+            }
+
+            <label for="description">Описание</label>
+            <textarea id="description" formControlName="description" rows="5" [attr.maxlength]="rules.description.max"
+              placeholder="Какво точно трябва да се направи, кога, има ли материали…"></textarea>
+            @let descCtrl = form.controls.what.controls.description;
+            @if (errorOf(descCtrl); as err) {
+              <p class="field-error">{{ err }}</p>
+            } @else if (descCtrl.touched && form.controls.what.hasError('sameAsTitle')) {
+              <p class="field-error">Описанието не може да повтаря заглавието.</p>
+            } @else {
+              <p class="hint">{{ descCtrl.value.trim().length }} / поне {{ rules.description.min }} символа</p>
+            }
+
+            @if (!isEdit()) {
+              <div class="details" formArrayName="details">
+                <p class="label">Подробности <span class="muted">(по желание, до {{ maxDetails }})</span></p>
+                @for (ctrl of details.controls; track ctrl; let i = $index) {
+                  <div class="detail-row">
+                    <input [formControlName]="i" [attr.aria-label]="'Подробност ' + (i + 1)" maxlength="80" placeholder="напр. Боята е осигурена" />
+                    <button type="button" class="icon" (click)="removeDetail(i)" [attr.aria-label]="'Махни подробност ' + (i + 1)">✕</button>
+                  </div>
+                  @if (errorOf(ctrl); as err) {
+                    <p class="field-error">{{ err }}</p>
+                  }
+                }
+                @if (details.length < maxDetails) {
+                  <button type="button" class="link" (click)="addDetail()">+ Добави подробност</button>
+                }
+              </div>
+            }
+          </fieldset>
+        }
+
+        @if (step() === 1) {
+          <fieldset formGroupName="where">
+            <legend class="sr-only">Къде и за колко</legend>
+
+            <label for="city">Град</label>
+            <input id="city" formControlName="city" list="cities" autocomplete="address-level2" />
+            <datalist id="cities">
+              @for (c of cities; track c) {
+                <option [value]="c"></option>
+              }
+            </datalist>
+            @if (errorOf(form.controls.where.controls.city); as err) {
+              <p class="field-error">{{ err }}</p>
+            }
+
+            <label for="neighborhood">Квартал <span class="muted">(по желание)</span></label>
+            <input id="neighborhood" formControlName="neighborhood" />
+            @if (errorOf(form.controls.where.controls.neighborhood); as err) {
+              <p class="field-error">{{ err }}</p>
+            }
+
+            <label for="budget">Бюджет (€)</label>
+            <input id="budget" type="number" inputmode="numeric" formControlName="budget" [min]="rules.budget.min" [max]="rules.budget.max" step="1" />
+            @if (errorOf(form.controls.where.controls.budget, rules.budget); as err) {
+              <p class="field-error">{{ err }}</p>
+            }
+          </fieldset>
+        }
+
+        @if (step() === 2) {
+          @let v = form.getRawValue();
+          <div class="review" data-testid="review">
+            <h2>{{ v.what.title }}</h2>
+            <p class="meta">
+              {{ v.what.category | categoryName }} · {{ v.where.city }}@if (v.where.neighborhood) {, {{ v.where.neighborhood }}}
+            </p>
+            <p class="price">{{ v.where.budget | currency: 'EUR' : 'symbol' : '1.0-0' }}</p>
+            <p class="description">{{ fullDescription() }}</p>
+          </div>
+          @if (serverError()) {
+            <p class="error" role="alert">{{ serverError() }}</p>
+          }
+        }
+
+        <div class="actions">
+          @if (step() > 0) {
+            <button type="button" class="secondary" (click)="back()">← Назад</button>
+          } @else {
+            <a class="secondary" [routerLink]="isEdit() ? ['/task', id()] : ['/']">Отказ</a>
+          }
+          @if (step() < steps.length - 1) {
+            <button type="button" class="primary" (click)="next()" [disabled]="checking()">
+              {{ checking() ? 'Проверка…' : 'Напред →' }}
+            </button>
+          } @else {
+            <button type="submit" class="primary" [disabled]="saving() || checking()">
+              {{ saving() || checking() ? 'Запазване…' : isEdit() ? 'Запази промените' : 'Публикувай' }}
+            </button>
+          }
+        </div>
+      </form>
+    }
+  }
+</section>

@@ -25,7 +25,7 @@ describe('TaskDetail page', () => {
     const fixture = render(id);
     TestBed.inject(HttpTestingController)
       .expectOne((r) => r.url.endsWith('/rest/v1/tasks'))
-      .flush([{ id, title: 'Боядисване на стая', description: 'Стая 20 кв.м.', category: 'remonti', city: 'Варна', neighborhood: 'Център', budget: 300, created_at: '2026-11-10T10:00:00Z' }]);
+      .flush([{ id, title: 'Боядисване на стая', description: 'Стая 20 кв.м.', category: 'remonti', city: 'Варна', neighborhood: 'Център', budget: 300, created_at: '2026-11-10T10:00:00Z', user_id: 'someone', status: 'active' }]);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('h1')?.textContent).toContain('Боядисване на стая');

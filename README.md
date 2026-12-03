@@ -26,6 +26,8 @@ Demo sign-in: `admin@demo.bg` (staff) or `user@demo.bg`, password `demo1234`.
   The filters live in the address (`/?q=гуми&category=avto&page=2`), so links can be shared and
   reload and the back button keep the list.
 - **Task detail** (`/task/:id`): full description; "not found" for hidden, deleted or broken links.
+- **New task** (`/new`) and **edit** (`/task/:id/edit`, author only): a form in three steps with the database's
+  content rules checked while typing; the server checks them again and its refusals are shown in words.
 - **Sign-in** (`/login`): email and password through the Supabase Auth REST API.
 - **Admin statistics** (`/admin`): user, task and revenue numbers, for staff only.
 
@@ -44,6 +46,10 @@ Demo sign-in: `admin@demo.bg` (staff) or `user@demo.bg`, password `demo1234`.
 | Routing, route parameters bound to component inputs (`withComponentInputBinding`) | `app.routes.ts`, `TaskDetail` |
 | Route guard (`CanActivateFn`) | `auth/signed-in.guard.ts` |
 | Reactive forms with validators | `auth/login` |
+| Reactive forms in depth: a `FormGroup` per step, `FormArray` (optional detail lines), custom validators built on the database's rules, a cross-field group validator, an async validator debounced with `timer` | `tasks/task-form` |
+| `CanDeactivate` guard and `beforeunload` for unsaved changes | `core/unsaved-changes.guard.ts`, `TaskForm` |
+| Lazy-loaded routes (`loadComponent`): the form and the admin page are separate chunks | `app.routes.ts` |
+| Writing through PostgREST (`Prefer: return=representation`) and an RPC; database errors turned into messages | `TasksService`, `task-rules.ts` |
 | Custom pipe, built-in `date` / `currency` pipes with the Bulgarian locale | `category-name.pipe.ts`, `app.config.ts` |
 | Build-specific providers: a second interceptor serves the API from sample data in the demo build | `core/app-mode.ts`, `demo/` |
 
@@ -57,13 +63,15 @@ Demo sign-in: `admin@demo.bg` (staff) or `user@demo.bg`, password `demo1234`.
 - After sign-in the app only follows return paths inside the app (no open redirect).
 - No token refresh: after one hour you sign in again. That is enough for a demo.
 - The public demo contains no keys and makes no requests to Supabase.
+- Editing: the page hides the form from anyone but the author, but the database function `update_own_task`
+  is what enforces it; new rows are limited to `user_id = auth.uid()` by Row Level Security.
 
 ## Tests
 
 | Type | Tool | Count | Command |
 |---|---|---|---|
-| Unit and component tests | Vitest, `TestBed`, `HttpTestingController`, `RouterTestingHarness` | 38 | `npm test` |
-| End-to-end tests | Playwright, Supabase API answered by the same fake API as the demo (`e2e/mock-api.ts`) | 10 | `npm run e2e` |
+| Unit and component tests | Vitest, `TestBed`, `HttpTestingController`, `RouterTestingHarness` | 63 | `npm test` |
+| End-to-end tests | Playwright, Supabase API answered by the same fake API as the demo (`e2e/mock-api.ts`) | 16 | `npm run e2e` |
 
 The end-to-end tests need no network, accounts or secrets, so they always see the same data. The app still
 makes real HTTP requests; they are caught at the network level and answered by `FakeSupabase`
@@ -71,6 +79,14 @@ makes real HTTP requests; they are caught at the network level and answered by `
 
 **CI** (`.github/workflows/ci.yml`, GitHub Actions): every push and pull request runs both test suites and a
 production build; pushes to `main` then publish the build to GitHub Pages.
+
+## A bug worth knowing about
+
+On the edit page, pressing "Напред" right after the page opened did nothing. The title has an async validator
+(is this title already used?), and "Напред" waits for it. The values were set before the form element was drawn;
+when `FormGroupDirective` starts, it re-runs all validators with `emitEvent: false`, so the async result never
+reached `statusChanges` and the wait never ended. The fix waits on the control's `events` stream and its
+`pending` flag instead (`TaskForm.waitWhilePending`), and a component test keeps it fixed.
 
 ## Run locally
 

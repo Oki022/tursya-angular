@@ -1,11 +1,12 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, inject, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { CategoryNamePipe } from '../category-name.pipe';
 import { TaskDetail as TaskDetailModel } from '../task.model';
 import { TasksService } from '../tasks.service';
+import { AuthService } from '../../auth/auth.service';
 
 type DetailState =
   | { status: 'loading' }
@@ -22,6 +23,7 @@ type DetailState =
 })
 export class TaskDetail {
   private readonly tasksService = inject(TasksService);
+  private readonly auth = inject(AuthService);
 
   /** Filled by the router from the URL (":id"), thanks to withComponentInputBinding(). */
   readonly id = input.required<string>();
@@ -38,4 +40,10 @@ export class TaskDetail {
     ),
     { initialValue: { status: 'loading' } as DetailState },
   );
+
+  /** Only the author sees "Редактирай" (the server checks it again when saving). */
+  protected readonly isMine = computed(() => {
+    const s = this.state();
+    return s.status === 'ready' && s.task.user_id === this.auth.session()?.userId;
+  });
 }
