@@ -1,7 +1,13 @@
 import { FormControl, FormGroup } from '@angular/forms';
 import { Observable, firstValueFrom, of, throwError } from 'rxjs';
 import { TITLE_RULE } from '../task-rules';
-import { TITLE_CHECK_DELAY_MS, descriptionNotTitle, textQuality, uniqueOwnTitle, wholeNumber } from './task-validators';
+import {
+  TITLE_CHECK_DELAY_MS,
+  descriptionNotTitle,
+  textQuality,
+  uniqueOwnTitle,
+  wholeNumber,
+} from './task-validators';
 
 describe('task form validators', () => {
   it('textQuality reports the database rule code, and leaves empty fields to "required"', () => {
@@ -31,7 +37,9 @@ describe('task form validators', () => {
     afterEach(() => vi.useRealTimers());
 
     const check = (exists: (t: string) => Observable<boolean>, title: string) => {
-      const result = firstValueFrom(uniqueOwnTitle(exists)(new FormControl(title)) as Observable<unknown>);
+      const result = firstValueFrom(
+        uniqueOwnTitle(exists)(new FormControl(title)) as Observable<unknown>,
+      );
       vi.advanceTimersByTime(TITLE_CHECK_DELAY_MS);
       return result;
     };
@@ -44,12 +52,16 @@ describe('task form validators', () => {
 
     it('a free title is valid, and a failed check does not block the form', async () => {
       await expect(check(() => of(false), 'Нова задача тук')).resolves.toBeNull();
-      await expect(check(() => throwError(() => new Error('offline')), 'Нова задача тук')).resolves.toBeNull();
+      await expect(
+        check(() => throwError(() => new Error('offline')), 'Нова задача тук'),
+      ).resolves.toBeNull();
     });
 
     it('does not ask before the pause is over', () => {
       const exists = vi.fn(() => of(false));
-      const sub = (uniqueOwnTitle(exists)(new FormControl('Смяна на гуми')) as Observable<unknown>).subscribe();
+      const sub = (
+        uniqueOwnTitle(exists)(new FormControl('Смяна на гуми')) as Observable<unknown>
+      ).subscribe();
       vi.advanceTimersByTime(TITLE_CHECK_DELAY_MS - 1);
       expect(exists).not.toHaveBeenCalled();
       sub.unsubscribe(); // what Angular does when the value changes again

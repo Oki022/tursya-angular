@@ -1,10 +1,28 @@
 import { CurrencyPipe } from '@angular/common';
 import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { AbstractControl, FormArray, FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormArray,
+  FormControl,
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Store } from '@ngrx/store';
-import { Observable, catchError, filter, interval, map, merge, of, startWith, switchMap, take } from 'rxjs';
+import {
+  Observable,
+  catchError,
+  filter,
+  interval,
+  map,
+  merge,
+  of,
+  startWith,
+  switchMap,
+  take,
+} from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
 import { FlashService } from '../../core/flash.service';
 import { HasUnsavedChanges } from '../../core/unsaved-changes.guard';
@@ -16,7 +34,18 @@ import { TaskSaveError, TasksService } from '../tasks.service';
 import { descriptionNotTitle, textQuality, uniqueOwnTitle, wholeNumber } from './task-validators';
 
 /** Largest cities first; any other city can be typed. */
-export const CITIES = ['София', 'Пловдив', 'Варна', 'Бургас', 'Русе', 'Стара Загора', 'Плевен', 'Шумен', 'Добрич', 'Сливен'];
+export const CITIES = [
+  'София',
+  'Пловдив',
+  'Варна',
+  'Бургас',
+  'Русе',
+  'Стара Загора',
+  'Плевен',
+  'Шумен',
+  'Добрич',
+  'Сливен',
+];
 
 /** At most this many extra lines ("Боята е осигурена") on a new task. */
 export const MAX_DETAILS = 5;
@@ -61,7 +90,11 @@ export class TaskForm implements HasUnsavedChanges {
   protected readonly categories = Object.entries(CATEGORIES);
   protected readonly cities = CITIES;
   protected readonly maxDetails = MAX_DETAILS;
-  protected readonly rules = { title: TITLE_RULE, description: DESCRIPTION_RULE, budget: BUDGET_RULE };
+  protected readonly rules = {
+    title: TITLE_RULE,
+    description: DESCRIPTION_RULE,
+    budget: BUDGET_RULE,
+  };
 
   protected readonly form = this.fb.group({
     what: this.fb.group(
@@ -69,7 +102,11 @@ export class TaskForm implements HasUnsavedChanges {
         title: [
           '',
           [Validators.required, textQuality('TITLE', TITLE_RULE)],
-          [uniqueOwnTitle((title) => this.tasks.ownActiveTitleExists(this.userId(), title, this.id()))],
+          [
+            uniqueOwnTitle((title) =>
+              this.tasks.ownActiveTitleExists(this.userId(), title, this.id()),
+            ),
+          ],
         ],
         category: ['', Validators.required],
         description: ['', [Validators.required, textQuality('DESCRIPTION', DESCRIPTION_RULE)]],
@@ -143,7 +180,9 @@ export class TaskForm implements HasUnsavedChanges {
 
   protected addDetail(): void {
     if (this.details.length >= MAX_DETAILS) return;
-    this.details.push(this.fb.control('', [Validators.required, Validators.minLength(3), Validators.maxLength(80)]));
+    this.details.push(
+      this.fb.control('', [Validators.required, Validators.minLength(3), Validators.maxLength(80)]),
+    );
     this.details.markAsDirty();
   }
 
@@ -214,7 +253,9 @@ export class TaskForm implements HasUnsavedChanges {
     // Both answers as { id, pending }: a new task returns its row, an edit returns { pending }.
     const request: Observable<{ id: string; pending: boolean }> =
       id === undefined
-        ? this.tasks.create(this.userId(), input).pipe(map((row) => ({ id: row.id, pending: row.status === 'pending' })))
+        ? this.tasks
+            .create(this.userId(), input)
+            .pipe(map((row) => ({ id: row.id, pending: row.status === 'pending' })))
         : this.tasks.update(id, input).pipe(map((r) => ({ id, pending: r.pending })));
     request.subscribe({
       next: ({ id: taskId, pending }) => {

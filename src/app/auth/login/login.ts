@@ -52,7 +52,9 @@ export class Login {
       },
       error: (e: HttpErrorResponse) => {
         this.submitting.set(false);
-        this.errorMessage.set(e.status === 400 ? 'Грешен имейл или парола.' : 'Входът не успя. Опитай отново.');
+        this.errorMessage.set(
+          e.status === 400 ? 'Грешен имейл или парола.' : 'Входът не успя. Опитай отново.',
+        );
       },
     });
   }

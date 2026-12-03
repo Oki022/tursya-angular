@@ -2,8 +2,9 @@
   <h1>Вход</h1>
   @if (demo; as d) {
     <p class="muted" data-testid="demo-accounts">
-      Демо профили (парола <code>{{ d.password }}</code>): <code>{{ d.admin }}</code> (администратор) или
-      <code>{{ d.user }}</code>. Данните са примерни; новите и променените задачи се пазят само в този раздел на браузъра.
+      Демо профили (парола <code>{{ d.password }}</code
+      >): <code>{{ d.admin }}</code> (администратор) или <code>{{ d.user }}</code
+      >. Данните са примерни; новите и променените задачи се пазят само в този раздел на браузъра.
     </p>
   } @else {
     <p class="muted">Тестов профил от тестовата база (не от tursya.bg).</p>
@@ -14,12 +15,21 @@
     <input id="email" type="email" formControlName="email" autocomplete="username" />
     @if (form.controls.email.touched && form.controls.email.invalid) {
       <p class="field-error">
-        @if (form.controls.email.hasError('required')) { Въведи имейл. } @else { Имейлът не е валиден. }
+        @if (form.controls.email.hasError('required')) {
+          Въведи имейл.
+        } @else {
+          Имейлът не е валиден.
+        }
       </p>
     }
 
     <label for="password">Парола</label>
-    <input id="password" type="password" formControlName="password" autocomplete="current-password" />
+    <input
+      id="password"
+      type="password"
+      formControlName="password"
+      autocomplete="current-password"
+    />
     @if (form.controls.password.touched && form.controls.password.invalid) {
       <p class="field-error">Паролата е поне 6 символа.</p>
     }

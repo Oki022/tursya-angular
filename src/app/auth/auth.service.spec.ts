@@ -5,7 +5,11 @@ import { environment } from '../../environments/environment';
 import { supabaseInterceptor } from '../core/supabase.interceptor';
 import { AuthService } from './auth.service';
 
-const tokenAnswer = { access_token: 'jwt-123', expires_in: 3600, user: { id: 'u1', email: 'client@example.com' } };
+const tokenAnswer = {
+  access_token: 'jwt-123',
+  expires_in: 3600,
+  user: { id: 'u1', email: 'client@example.com' },
+};
 
 describe('AuthService', () => {
   let auth: AuthService;
@@ -14,7 +18,10 @@ describe('AuthService', () => {
   beforeEach(() => {
     sessionStorage.clear();
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(withInterceptors([supabaseInterceptor])), provideHttpClientTesting()],
+      providers: [
+        provideHttpClient(withInterceptors([supabaseInterceptor])),
+        provideHttpClientTesting(),
+      ],
     });
     auth = TestBed.inject(AuthService);
     http = TestBed.inject(HttpTestingController);
@@ -44,7 +51,8 @@ describe('AuthService', () => {
   it('stays signed out when the password is wrong', () => {
     let failed = false;
     auth.signIn('client@example.com', 'wrong-pass').subscribe({ error: () => (failed = true) });
-    http.expectOne((r) => r.url.endsWith('/auth/v1/token'))
+    http
+      .expectOne((r) => r.url.endsWith('/auth/v1/token'))
       .flush({ error: 'invalid_grant' }, { status: 400, statusText: 'Bad Request' });
     expect(failed).toBe(true);
     expect(auth.isSignedIn()).toBe(false);

@@ -24,7 +24,12 @@ export const restoreSaved = createEffect(
 export const persistSaved = createEffect(
   (actions$ = inject(Actions), store = inject(Store)) =>
     actions$.pipe(
-      ofType(SavedActions.toggle, SavedActions.remove, SavedActions.clearAll, TaskFormActions.taskSaved),
+      ofType(
+        SavedActions.toggle,
+        SavedActions.remove,
+        SavedActions.clearAll,
+        TaskFormActions.taskSaved,
+      ),
       withLatestFrom(store.select(savedFeature.selectItems)),
       tap(([, items]) => writeSaved(items)),
     ),

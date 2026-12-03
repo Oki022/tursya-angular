@@ -1,5 +1,13 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, DestroyRef, computed, effect, inject, input, linkedSignal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+} from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { Store } from '@ngrx/store';
@@ -40,11 +48,14 @@ export class TaskList {
 
   /** The URL turned into a clean query: unknown category → all, bad page → 1. */
   protected readonly query = computed<TaskQuery>(
-    () => ({
-      q: (this.q() ?? '').trim(),
-      category: this.category() && this.category()! in CATEGORIES ? this.category()! : '',
-      page: parsePage(this.page()),
-    }),
+    () => {
+      const category = this.category() ?? '';
+      return {
+        q: (this.q() ?? '').trim(),
+        category: category in CATEGORIES ? category : '',
+        page: parsePage(this.page()),
+      };
+    },
     // Same values → same query: no new dispatch when an unrelated parameter is touched.
     { equal: (a, b) => a.q === b.q && a.category === b.category && a.page === b.page },
   );
@@ -69,7 +80,9 @@ export class TaskList {
     sameQuery(this.storedQuery(), this.query()) ? this.view() : ({ status: 'loading' } as const),
   );
 
-  protected readonly hasFilters = computed(() => this.query().q !== '' || this.query().category !== '');
+  protected readonly hasFilters = computed(
+    () => this.query().q !== '' || this.query().category !== '',
+  );
 
   constructor() {
     // URL → store, again whenever the query signal changes (NgRx's signal-based dispatch).
@@ -123,7 +136,11 @@ export class TaskList {
    * replaceUrl for typing, so every search does not become a step of the back button.
    */
   private setParams(params: Record<string, string | number | null>, replaceUrl = false): void {
-    void this.router.navigate([], { queryParams: params, queryParamsHandling: 'merge', replaceUrl });
+    void this.router.navigate([], {
+      queryParams: params,
+      queryParamsHandling: 'merge',
+      replaceUrl,
+    });
   }
 }
 

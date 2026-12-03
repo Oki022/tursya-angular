@@ -18,13 +18,22 @@
         <article data-testid="task-detail">
           @if (s.task.status !== 'active') {
             <p class="status" data-testid="task-status">
-              @if (s.task.status === 'pending') { Чака проверка. Само ти я виждаш. } @else { Задачата не е активна. }
+              @if (s.task.status === 'pending') {
+                Чака проверка. Само ти я виждаш.
+              } @else {
+                Задачата не е активна.
+              }
             </p>
           }
           <h1>{{ s.task.title }}</h1>
           <p class="meta">
             {{ s.task.category | categoryName }}
-            @if (s.task.city) { · {{ s.task.city }}@if (s.task.neighborhood) {, {{ s.task.neighborhood }}} }
+            @if (s.task.city) {
+              · {{ s.task.city }}
+              @if (s.task.neighborhood) {
+                , {{ s.task.neighborhood }}
+              }
+            }
             · публикувана {{ s.task.created_at | date: 'd MMMM y' }}
           </p>
           <p class="price">

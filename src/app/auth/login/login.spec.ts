@@ -10,7 +10,11 @@ describe('Login page', () => {
     sessionStorage.clear();
     await TestBed.configureTestingModule({
       imports: [Login],
-      providers: [provideRouter([]), provideHttpClient(withInterceptors([supabaseInterceptor])), provideHttpClientTesting()],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(withInterceptors([supabaseInterceptor])),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   });
 
@@ -48,7 +52,8 @@ describe('Login page', () => {
     type('#email', 'client@example.com');
     type('#password', 'wrong-pass');
     await submit();
-    http.expectOne((r) => r.url.endsWith('/auth/v1/token'))
+    http
+      .expectOne((r) => r.url.endsWith('/auth/v1/token'))
       .flush({ error: 'invalid_grant' }, { status: 400, statusText: 'Bad Request' });
     fixture.detectChanges();
     expect(el.querySelector('[role=alert]')?.textContent).toContain('Грешен имейл или парола');
@@ -61,16 +66,26 @@ describe('Login page', () => {
     ok.type('#email', 'client@example.com');
     ok.type('#password', 'secret123');
     await ok.submit();
-    ok.http.expectOne((r) => r.url.endsWith('/auth/v1/token'))
-      .flush({ access_token: 't', expires_in: 3600, user: { id: 'u1', email: 'client@example.com' } });
+    ok.http
+      .expectOne((r) => r.url.endsWith('/auth/v1/token'))
+      .flush({
+        access_token: 't',
+        expires_in: 3600,
+        user: { id: 'u1', email: 'client@example.com' },
+      });
     expect(navigate).toHaveBeenLastCalledWith('/task/123');
 
     const evil = setup('//evil.example');
     evil.type('#email', 'client@example.com');
     evil.type('#password', 'secret123');
     await evil.submit();
-    evil.http.expectOne((r) => r.url.endsWith('/auth/v1/token'))
-      .flush({ access_token: 't', expires_in: 3600, user: { id: 'u1', email: 'client@example.com' } });
+    evil.http
+      .expectOne((r) => r.url.endsWith('/auth/v1/token'))
+      .flush({
+        access_token: 't',
+        expires_in: 3600,
+        user: { id: 'u1', email: 'client@example.com' },
+      });
     expect(navigate).toHaveBeenLastCalledWith('/');
   });
 
@@ -81,8 +96,13 @@ describe('Login page', () => {
     page.type('#email', 'client@example.com');
     page.type('#password', 'secret123');
     await page.submit();
-    page.http.expectOne((r) => r.url.endsWith('/auth/v1/token'))
-      .flush({ access_token: 't', expires_in: 3600, user: { id: 'u1', email: 'client@example.com' } });
+    page.http
+      .expectOne((r) => r.url.endsWith('/auth/v1/token'))
+      .flush({
+        access_token: 't',
+        expires_in: 3600,
+        user: { id: 'u1', email: 'client@example.com' },
+      });
     expect(navigate).toHaveBeenLastCalledWith('/');
   });
 

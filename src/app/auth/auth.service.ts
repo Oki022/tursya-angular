@@ -41,9 +41,13 @@ export class AuthService {
 
   signIn(email: string, password: string): Observable<Session> {
     return this.http
-      .post<TokenResponse>(`${environment.supabaseUrl}/auth/v1/token`, { email, password }, {
-        params: { grant_type: 'password' },
-      })
+      .post<TokenResponse>(
+        `${environment.supabaseUrl}/auth/v1/token`,
+        { email, password },
+        {
+          params: { grant_type: 'password' },
+        },
+      )
       .pipe(
         map((r): Session => ({
           accessToken: r.access_token,

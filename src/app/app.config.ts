@@ -1,7 +1,12 @@
 import { registerLocaleData } from '@angular/common';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import localeBg from '@angular/common/locales/bg';
-import { ApplicationConfig, LOCALE_ID, isDevMode, provideBrowserGlobalErrorListeners } from '@angular/core';
+import {
+  ApplicationConfig,
+  LOCALE_ID,
+  isDevMode,
+  provideBrowserGlobalErrorListeners,
+} from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideStoreDevtools } from '@ngrx/store-devtools';
 import { provideAppState } from './app-state';
@@ -20,7 +25,9 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withComponentInputBinding()),
     // In the public demo build the Supabase API is answered inside the browser (app/demo).
     provideHttpClient(
-      withInterceptors(DEMO_MODE ? [supabaseInterceptor, demoBackendInterceptor] : [supabaseInterceptor]),
+      withInterceptors(
+        DEMO_MODE ? [supabaseInterceptor, demoBackendInterceptor] : [supabaseInterceptor],
+      ),
     ),
     { provide: LOCALE_ID, useValue: 'bg' },
     // NgRx: the task list (a cache of the last page) and the saved tasks (shared by four views).

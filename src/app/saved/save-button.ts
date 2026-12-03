@@ -15,14 +15,37 @@ import { SavedActions, SavedTask, savedFeature } from './saved.feature';
       [title]="saved() ? 'Махни от запазените' : 'Запази'"
       (click)="toggle($event)"
     >
-      {{ saved() ? '★' : '☆' }}@if (withText()) {<span class="text">{{ saved() ? 'Запазена' : 'Запази' }}</span>}
+      {{ saved() ? '★' : '☆' }}
+      @if (withText()) {
+        <span class="text">{{ saved() ? 'Запазена' : 'Запази' }}</span>
+      }
     </button>
   `,
   styles: `
-    .save { border: 1px solid #e5e5e5; background: #fff; border-radius: 999px; min-width: 40px; height: 40px; padding: 0 10px;
-      font-size: 1.2rem; line-height: 1; color: #999; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
-    .save.on { color: #e8590c; border-color: #ffd8bf; background: #fff4e6; }
-    .text { font-size: 0.9rem; font-weight: 600; }
+    .save {
+      border: 1px solid #e5e5e5;
+      background: #fff;
+      border-radius: 999px;
+      min-width: 40px;
+      height: 40px;
+      padding: 0 10px;
+      font-size: 1.2rem;
+      line-height: 1;
+      color: #999;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .save.on {
+      color: #e8590c;
+      border-color: #ffd8bf;
+      background: #fff4e6;
+    }
+    .text {
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
   `,
 })
 export class SaveButton {

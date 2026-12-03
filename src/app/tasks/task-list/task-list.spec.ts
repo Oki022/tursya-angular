@@ -2,7 +2,7 @@ import { provideAppState } from '../../app-state';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { PAGE_SIZE } from '../tasks.service';
 import { TaskList, parsePage } from './task-list';
@@ -13,7 +13,13 @@ describe('TaskList', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([{ path: '', component: TaskList }, { path: 'elsewhere', children: [] }], withComponentInputBinding()),
+        provideRouter(
+          [
+            { path: '', component: TaskList },
+            { path: 'elsewhere', children: [] },
+          ],
+          withComponentInputBinding(),
+        ),
         provideHttpClient(),
         provideHttpClientTesting(),
         provideAppState(),
@@ -47,7 +53,16 @@ describe('TaskList', () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/?page=2');
     lastRequest().flush(
-      [{ id: 'a', title: 'Задача', category: 'avto', city: null, budget: 0, created_at: '2026-11-10T10:00:00Z' }],
+      [
+        {
+          id: 'a',
+          title: 'Задача',
+          category: 'avto',
+          city: null,
+          budget: 0,
+          created_at: '2026-11-10T10:00:00Z',
+        },
+      ],
       { headers: { 'Content-Range': '5-5/12' } },
     );
     await harness.fixture.whenStable();
@@ -60,7 +75,16 @@ describe('TaskList', () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/?page=2');
     lastRequest().flush(
-      [{ id: 'a', title: 'Задача', category: 'avto', city: null, budget: 0, created_at: '2026-11-10T10:00:00Z' }],
+      [
+        {
+          id: 'a',
+          title: 'Задача',
+          category: 'avto',
+          city: null,
+          budget: 0,
+          created_at: '2026-11-10T10:00:00Z',
+        },
+      ],
       { headers: { 'Content-Range': '5-5/12' } },
     );
     await harness.navigateByUrl('/elsewhere');
@@ -71,6 +95,54 @@ describe('TaskList', () => {
 
     await harness.navigateByUrl('/?page=3'); // another query: a request
     lastRequest().flush([]);
+  });
+
+  const el = (h: RouterTestingHarness) => h.routeNativeElement as HTMLElement;
+  const button = (h: RouterTestingHarness, text: string) =>
+    [...el(h).querySelectorAll('button')].find((b) => b.textContent?.includes(text))!;
+
+  it('the category menu changes the address and starts from page 1', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/?page=2');
+    lastRequest().flush([]);
+    const select = el(harness).querySelector('select')!;
+    select.value = 'avto';
+    select.dispatchEvent(new Event('change'));
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/?category=avto');
+    expect(lastRequest().request.params.get('category')).toBe('eq.avto');
+  });
+
+  it('"Изчисти филтрите" clears search and category', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/?q=нищо&category=avto');
+    lastRequest().flush([], { headers: { 'Content-Range': '*/0' } });
+    await harness.fixture.whenStable();
+    button(harness, 'Изчисти филтрите').click();
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/');
+    lastRequest().flush([]);
+  });
+
+  it('after an error, "Опитай отново" asks again', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/');
+    lastRequest().flush(null, { status: 500, statusText: 'Server Error' });
+    await harness.fixture.whenStable();
+    expect(el(harness).querySelector('[role="alert"]')).not.toBeNull();
+    button(harness, 'Опитай отново').click();
+    lastRequest().flush([
+      {
+        id: 'a',
+        title: 'Задача',
+        category: 'avto',
+        city: null,
+        budget: 0,
+        created_at: '2026-11-10T10:00:00Z',
+      },
+    ]);
+    await harness.fixture.whenStable();
+    expect(el(harness).querySelector('[role="alert"]')).toBeNull();
   });
 
   it('turns a page number from the address into a safe number', () => {

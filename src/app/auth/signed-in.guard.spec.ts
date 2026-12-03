@@ -1,6 +1,12 @@
 import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
+import {
+  ActivatedRouteSnapshot,
+  Router,
+  RouterStateSnapshot,
+  UrlTree,
+  provideRouter,
+} from '@angular/router';
 import { signedInGuard } from './signed-in.guard';
 
 describe('signedInGuard', () => {
@@ -17,13 +23,20 @@ describe('signedInGuard', () => {
   it('sends a signed-out visitor to /login and remembers where they wanted to go', () => {
     const result = run();
     expect(result).toBeInstanceOf(UrlTree);
-    expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toBe('/login?returnUrl=%2Fadmin');
+    expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toBe(
+      '/login?returnUrl=%2Fadmin',
+    );
   });
 
   it('lets a signed-in user through', () => {
     sessionStorage.setItem(
       'tursya-angular.session',
-      JSON.stringify({ accessToken: 't', userId: 'u1', email: 'a@b.c', expiresAt: Date.now() + 60_000 }),
+      JSON.stringify({
+        accessToken: 't',
+        userId: 'u1',
+        email: 'a@b.c',
+        expiresAt: Date.now() + 60_000,
+      }),
     );
     expect(run()).toBe(true);
   });

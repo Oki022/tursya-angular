@@ -46,10 +46,14 @@
         @for (task of s.tasks; track task.id) {
           <article class="card" data-testid="task-card">
             <app-save-button class="save" [task]="task" />
-            <h2><a class="card-link" [routerLink]="['/task', task.id]">{{ task.title }}</a></h2>
+            <h2>
+              <a class="card-link" [routerLink]="['/task', task.id]">{{ task.title }}</a>
+            </h2>
             <p class="meta">
               {{ task.category | categoryName }}
-              @if (task.city) { · {{ task.city }} }
+              @if (task.city) {
+                · {{ task.city }}
+              }
               · {{ task.created_at | date: 'd MMM' }}
             </p>
             <p class="price">
@@ -63,10 +67,16 @@
         } @empty {
           <div class="empty" aria-live="polite" data-testid="empty">
             <p class="muted">
-              @if (hasFilters()) { Няма задачи по тези критерии. } @else { Все още няма активни задачи. }
+              @if (hasFilters()) {
+                Няма задачи по тези критерии.
+              } @else {
+                Все още няма активни задачи.
+              }
             </p>
             @if (hasFilters()) {
-              <button type="button" class="secondary" (click)="clearFilters()">Изчисти филтрите</button>
+              <button type="button" class="secondary" (click)="clearFilters()">
+                Изчисти филтрите
+              </button>
             }
           </div>
         }
@@ -75,13 +85,25 @@
           @let page = query().page;
           <nav class="pager" aria-label="Страници">
             @if (page > 1) {
-              <a [routerLink]="[]" [queryParams]="pageParams(page - 1)" queryParamsHandling="merge" rel="prev">← Назад</a>
+              <a
+                [routerLink]="[]"
+                [queryParams]="pageParams(page - 1)"
+                queryParamsHandling="merge"
+                rel="prev"
+                >← Назад</a
+              >
             } @else {
               <span class="disabled" aria-hidden="true">← Назад</span>
             }
             <span data-testid="page-info">Страница {{ page }} от {{ pageCount() }}</span>
             @if (page < pageCount()) {
-              <a [routerLink]="[]" [queryParams]="pageParams(page + 1)" queryParamsHandling="merge" rel="next">Напред →</a>
+              <a
+                [routerLink]="[]"
+                [queryParams]="pageParams(page + 1)"
+                queryParamsHandling="merge"
+                rel="next"
+                >Напред →</a
+              >
             } @else {
               <span class="disabled" aria-hidden="true">Напред →</span>
             }

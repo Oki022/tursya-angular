@@ -31,7 +31,11 @@ export function textQualityIssue(
 }
 
 /** Same steps as public.task_content_issue(title, description, budget): the first problem, or null. */
-export function taskContentIssue(title: string, description: string, budget: number | null): string | null {
+export function taskContentIssue(
+  title: string,
+  description: string,
+  budget: number | null,
+): string | null {
   const t = textQualityIssue(title, TITLE_RULE);
   if (t) return `TITLE_${t}`;
   const d = textQualityIssue(description, DESCRIPTION_RULE);

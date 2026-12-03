@@ -37,10 +37,16 @@ export const taskListFeature = createFeature({
       const cached = sameQuery(state.query, query) && state.status === 'ready' && !state.stale;
       return cached ? state : { ...state, query, status: 'loading', stale: false };
     }),
-    on(TaskListActions.retry, (state): TaskListState => ({ ...state, status: 'loading', stale: false })),
+    on(TaskListActions.retry, (state): TaskListState => ({
+      ...state,
+      status: 'loading',
+      stale: false,
+    })),
     // Only the answer for the current query counts (an old one may arrive late).
     on(TasksApiActions.pageLoaded, (state, { query, page }): TaskListState =>
-      sameQuery(state.query, query) ? { ...state, status: 'ready', tasks: page.tasks, total: page.total } : state,
+      sameQuery(state.query, query)
+        ? { ...state, status: 'ready', tasks: page.tasks, total: page.total }
+        : state,
     ),
     on(TasksApiActions.pageFailed, (state, { query }): TaskListState =>
       sameQuery(state.query, query) ? { ...state, status: 'error' } : state,
@@ -48,7 +54,9 @@ export const taskListFeature = createFeature({
     on(TaskFormActions.taskSaved, (state): TaskListState => ({ ...state, stale: true })),
   ),
   extraSelectors: ({ selectStatus, selectTasks, selectTotal }) => ({
-    selectPageCount: createSelector(selectTotal, (total) => Math.max(1, Math.ceil(total / PAGE_SIZE))),
+    selectPageCount: createSelector(selectTotal, (total) =>
+      Math.max(1, Math.ceil(total / PAGE_SIZE)),
+    ),
     /** What the template shows, in the same shape as before the store. */
     selectView: createSelector(selectStatus, selectTasks, selectTotal, (status, tasks, total) =>
       status === 'ready'

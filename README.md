@@ -35,28 +35,28 @@ Demo sign-in: `admin@demo.bg` (staff) or `user@demo.bg`, password `demo1234`.
 
 ## Angular concepts used
 
-| Concept | Where |
-|---|---|
-| Standalone components, new control flow (`@if`, `@for`, `@switch`, `@let`) | every page |
-| Signals, `computed`, `toSignal` / `toObservable` | `TaskList`, `TaskDetail`, `AuthService` |
-| RxJS: `switchMap` (cancel the old request when the filter changes), `forkJoin` (two requests in parallel) | `TaskList`, `AdminService` |
-| RxJS search: `debounceTime` (wait for a pause in typing), `distinctUntilChanged`, `filter`, `takeUntilDestroyed` | `TaskList` |
-| The URL as state: query parameters bound to inputs, `linkedSignal` for the search box, `effect` | `TaskList` |
-| Pages with `limit` / `offset` and the total from the `Content-Range` header (`Prefer: count=exact`), 416 handling | `TasksService` |
-| Services and dependency injection (`inject()`) | `TasksService`, `AuthService`, `AdminService` |
-| `HttpClient` and a functional HTTP interceptor (API key, bearer token) | `core/supabase.interceptor.ts` |
-| Routing, route parameters bound to component inputs (`withComponentInputBinding`) | `app.routes.ts`, `TaskDetail` |
-| Route guard (`CanActivateFn`) | `auth/signed-in.guard.ts` |
-| Reactive forms with validators | `auth/login` |
-| Reactive forms in depth: a `FormGroup` per step, `FormArray` (optional detail lines), custom validators built on the database's rules, a cross-field group validator, an async validator debounced with `timer` | `tasks/task-form` |
-| `CanDeactivate` guard and `beforeunload` for unsaved changes | `core/unsaved-changes.guard.ts`, `TaskForm` |
-| Lazy-loaded routes (`loadComponent`): the form, the saved list and the admin page are separate chunks | `app.routes.ts` |
-| NgRx Store: `createActionGroup`, `createFeature` with extra selectors, a reducer as a cache | `tasks/state`, `saved/saved.feature.ts` |
-| NgRx Effects (functional): loading with `switchMap`, `localStorage` and the `storage` event of other tabs | `task-list.effects.ts`, `saved.effects.ts` |
-| NgRx with signals: `selectSignal`, signal-based `dispatch(() => action)`; Redux DevTools in development | `TaskList`, `SaveButton`, `app.config.ts` |
-| Writing through PostgREST (`Prefer: return=representation`) and an RPC; database errors turned into messages | `TasksService`, `task-rules.ts` |
-| Custom pipe, built-in `date` / `currency` pipes with the Bulgarian locale | `category-name.pipe.ts`, `app.config.ts` |
-| Build-specific providers: a second interceptor serves the API from sample data in the demo build | `core/app-mode.ts`, `demo/` |
+| Concept                                                                                                                                                                                                         | Where                                         |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Standalone components, new control flow (`@if`, `@for`, `@switch`, `@let`)                                                                                                                                      | every page                                    |
+| Signals, `computed`, `toSignal` / `toObservable`                                                                                                                                                                | `TaskList`, `TaskDetail`, `AuthService`       |
+| RxJS: `switchMap` (cancel the old request when the filter changes), `forkJoin` (two requests in parallel)                                                                                                       | `TaskList`, `AdminService`                    |
+| RxJS search: `debounceTime` (wait for a pause in typing), `distinctUntilChanged`, `filter`, `takeUntilDestroyed`                                                                                                | `TaskList`                                    |
+| The URL as state: query parameters bound to inputs, `linkedSignal` for the search box, `effect`                                                                                                                 | `TaskList`                                    |
+| Pages with `limit` / `offset` and the total from the `Content-Range` header (`Prefer: count=exact`), 416 handling                                                                                               | `TasksService`                                |
+| Services and dependency injection (`inject()`)                                                                                                                                                                  | `TasksService`, `AuthService`, `AdminService` |
+| `HttpClient` and a functional HTTP interceptor (API key, bearer token)                                                                                                                                          | `core/supabase.interceptor.ts`                |
+| Routing, route parameters bound to component inputs (`withComponentInputBinding`)                                                                                                                               | `app.routes.ts`, `TaskDetail`                 |
+| Route guard (`CanActivateFn`)                                                                                                                                                                                   | `auth/signed-in.guard.ts`                     |
+| Reactive forms with validators                                                                                                                                                                                  | `auth/login`                                  |
+| Reactive forms in depth: a `FormGroup` per step, `FormArray` (optional detail lines), custom validators built on the database's rules, a cross-field group validator, an async validator debounced with `timer` | `tasks/task-form`                             |
+| `CanDeactivate` guard and `beforeunload` for unsaved changes                                                                                                                                                    | `core/unsaved-changes.guard.ts`, `TaskForm`   |
+| Lazy-loaded routes (`loadComponent`): the form, the saved list and the admin page are separate chunks                                                                                                           | `app.routes.ts`                               |
+| NgRx Store: `createActionGroup`, `createFeature` with extra selectors, a reducer as a cache                                                                                                                     | `tasks/state`, `saved/saved.feature.ts`       |
+| NgRx Effects (functional): loading with `switchMap`, `localStorage` and the `storage` event of other tabs                                                                                                       | `task-list.effects.ts`, `saved.effects.ts`    |
+| NgRx with signals: `selectSignal`, signal-based `dispatch(() => action)`; Redux DevTools in development                                                                                                         | `TaskList`, `SaveButton`, `app.config.ts`     |
+| Writing through PostgREST (`Prefer: return=representation`) and an RPC; database errors turned into messages                                                                                                    | `TasksService`, `task-rules.ts`               |
+| Custom pipe, built-in `date` / `currency` pipes with the Bulgarian locale                                                                                                                                       | `category-name.pipe.ts`, `app.config.ts`      |
+| Build-specific providers: a second interceptor serves the API from sample data in the demo build                                                                                                                | `core/app-mode.ts`, `demo/`                   |
 
 ## Security notes
 
@@ -73,17 +73,26 @@ Demo sign-in: `admin@demo.bg` (staff) or `user@demo.bg`, password `demo1234`.
 
 ## Tests
 
-| Type | Tool | Count | Command |
-|---|---|---|---|
-| Unit and component tests | Vitest, `TestBed`, `HttpTestingController`, `RouterTestingHarness`; reducers, selectors and effects without `TestBed` | 77 | `npm test` |
-| End-to-end tests | Playwright, Supabase API answered by the same fake API as the demo (`e2e/mock-api.ts`) | 19 | `npm run e2e` |
+| Type                     | Tool                                                                                                                  | Count | Command       |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------- | ----- | ------------- |
+| Unit and component tests | Vitest, `TestBed`, `HttpTestingController`, `RouterTestingHarness`; reducers, selectors and effects without `TestBed` | 89    | `npm test`    |
+| End-to-end tests         | Playwright, Supabase API answered by the same fake API as the demo (`e2e/mock-api.ts`)                                | 19    | `npm run e2e` |
 
 The end-to-end tests need no network, accounts or secrets, so they always see the same data. The app still
 makes real HTTP requests; they are caught at the network level and answered by `FakeSupabase`
 (`src/app/demo`), so the public demo's API is tested by the same suite.
 
-**CI** (`.github/workflows/ci.yml`, GitHub Actions): every push and pull request runs both test suites and a
-production build; pushes to `main` then publish the build to GitHub Pages.
+**CI** (`.github/workflows/ci.yml`, GitHub Actions): every push and pull request runs ESLint, a Prettier check,
+the unit tests with coverage, the Playwright tests and a production build; pushes to `main` then publish the build
+to GitHub Pages.
+
+**Code quality**
+
+| Check                                                                                      | Tool                                                                       | Command                                   |
+| ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- | ----------------------------------------- |
+| Lint: TypeScript, Angular, and accessibility rules for templates                           | ESLint 10 with `angular-eslint`, `typescript-eslint` (`eslint.config.mjs`) | `npm run lint`                            |
+| Formatting                                                                                 | Prettier (`.prettierrc`)                                                   | `npm run format:check` / `npm run format` |
+| Coverage: at least 85% of lines, statements and functions and 75% of branches, or CI fails | Vitest with V8 coverage (thresholds in `angular.json`)                     | `npm run test:coverage`                   |
 
 ## Why NgRx here (and not everywhere)
 

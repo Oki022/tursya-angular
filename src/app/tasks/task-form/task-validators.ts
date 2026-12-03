@@ -6,7 +6,10 @@ import { textQualityIssue } from '../task-rules';
  * The database's text rule as a form validator.
  * Error: { quality: 'TITLE_TOO_SHORT' } — the code is turned into a message by issueMessage().
  */
-export function textQuality(prefix: 'TITLE' | 'DESCRIPTION', rule: { min: number; max: number; minWords: number }): ValidatorFn {
+export function textQuality(
+  prefix: 'TITLE' | 'DESCRIPTION',
+  rule: { min: number; max: number; minWords: number },
+): ValidatorFn {
   return (control: AbstractControl<string>): ValidationErrors | null => {
     if (!control.value) return null; // "required" reports an empty field
     const issue = textQualityIssue(control.value, rule);
@@ -16,15 +19,21 @@ export function textQuality(prefix: 'TITLE' | 'DESCRIPTION', rule: { min: number
 
 /** Whole euros only. */
 export const wholeNumber: ValidatorFn = (control) =>
-  control.value === null || control.value === '' || Number.isInteger(Number(control.value)) ? null : { wholeNumber: true };
+  control.value === null || control.value === '' || Number.isInteger(Number(control.value))
+    ? null
+    : { wholeNumber: true };
 
 /**
  * Group validator (it needs two fields): the description may not just repeat the title.
  * Set on the step's FormGroup; the error is shown under the description.
  */
 export const descriptionNotTitle: ValidatorFn = (group) => {
-  const title = String(group.get('title')?.value ?? '').trim().toLocaleLowerCase('bg');
-  const description = String(group.get('description')?.value ?? '').trim().toLocaleLowerCase('bg');
+  const title = String(group.get('title')?.value ?? '')
+    .trim()
+    .toLocaleLowerCase('bg');
+  const description = String(group.get('description')?.value ?? '')
+    .trim()
+    .toLocaleLowerCase('bg');
   return title && title === description ? { sameAsTitle: true } : null;
 };
 

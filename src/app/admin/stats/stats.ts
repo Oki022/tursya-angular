@@ -23,7 +23,9 @@ export class AdminStats {
       .overview()
       .pipe(
         map((data): StatsState => ({ status: 'ready', data })),
-        catchError((e) => of<StatsState>(isForbidden(e) ? { status: 'forbidden' } : { status: 'error' })),
+        catchError((e) =>
+          of<StatsState>(isForbidden(e) ? { status: 'forbidden' } : { status: 'error' }),
+        ),
         startWith<StatsState>({ status: 'loading' }),
       ),
     { initialValue: { status: 'loading' } as StatsState },

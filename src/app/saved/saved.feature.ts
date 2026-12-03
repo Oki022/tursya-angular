@@ -1,4 +1,12 @@
-import { createActionGroup, createFeature, createReducer, createSelector, emptyProps, on, props } from '@ngrx/store';
+import {
+  createActionGroup,
+  createFeature,
+  createReducer,
+  createSelector,
+  emptyProps,
+  on,
+  props,
+} from '@ngrx/store';
 import { TaskFormActions } from '../tasks/state/task-list.actions';
 import { Task } from '../tasks/task.model';
 
@@ -45,7 +53,15 @@ export const savedFeature = createFeature({
     // An edited task keeps its saved copy up to date.
     on(TaskFormActions.taskSaved, (state, { id, task }) => ({
       items: state.items.map((t) =>
-        t.id === id ? { ...t, title: task.title, category: task.category, city: task.city, budget: task.budget } : t,
+        t.id === id
+          ? {
+              ...t,
+              title: task.title,
+              category: task.category,
+              city: task.city,
+              budget: task.budget,
+            }
+          : t,
       ),
     })),
   ),

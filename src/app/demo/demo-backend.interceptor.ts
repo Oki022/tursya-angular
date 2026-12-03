@@ -1,4 +1,9 @@
-import { HttpErrorResponse, HttpHeaders, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
+import {
+  HttpErrorResponse,
+  HttpHeaders,
+  HttpInterceptorFn,
+  HttpResponse,
+} from '@angular/common/http';
 import { delay, dematerialize, materialize, of, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { DEMO_TASKS, DemoTaskRow } from './demo-data';
@@ -54,11 +59,11 @@ export const demoBackendInterceptor: HttpInterceptorFn = (req, next) => {
 
   if (res.status >= 400) {
     // materialize/dematerialize: delay() does not delay errors on its own.
-    return throwError(() => new HttpErrorResponse({ status: res.status, error: res.body, headers, url: req.url })).pipe(
-      materialize(),
-      delay(LATENCY_MS),
-      dematerialize(),
-    );
+    return throwError(
+      () => new HttpErrorResponse({ status: res.status, error: res.body, headers, url: req.url }),
+    ).pipe(materialize(), delay(LATENCY_MS), dematerialize());
   }
-  return of(new HttpResponse({ status: res.status, body: res.body, headers, url: req.url })).pipe(delay(LATENCY_MS));
+  return of(new HttpResponse({ status: res.status, body: res.body, headers, url: req.url })).pipe(
+    delay(LATENCY_MS),
+  );
 };

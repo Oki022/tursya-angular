@@ -4,8 +4,16 @@ import { TestBed } from '@angular/core/testing';
 import { AdminStats } from './stats';
 
 const stats = {
-  total_users: 120, new_users_7d: 4, total_tasks: 30, active_tasks: 12, tasks_7d: 3,
-  unlocks_total: 50, revenue_total: 245.5, revenue_30d: 40, moderation_pending: 2, pending_reports: 1,
+  total_users: 120,
+  new_users_7d: 4,
+  total_tasks: 30,
+  active_tasks: 12,
+  tasks_7d: 3,
+  unlocks_total: 50,
+  revenue_total: 245.5,
+  revenue_30d: 40,
+  moderation_pending: 2,
+  pending_reports: 1,
 };
 
 describe('AdminStats page', () => {
@@ -38,7 +46,10 @@ describe('AdminStats page', () => {
 
   it('says "no access" when the database refuses (FORBIDDEN)', async () => {
     const { fixture, statsReq, monthsReq, el } = render();
-    statsReq.flush({ code: 'P0001', message: 'FORBIDDEN' }, { status: 400, statusText: 'Bad Request' });
+    statsReq.flush(
+      { code: 'P0001', message: 'FORBIDDEN' },
+      { status: 400, statusText: 'Bad Request' },
+    );
     expect(monthsReq.cancelled).toBe(true); // forkJoin stops the other request
     await fixture.whenStable();
     expect(el.querySelector('[data-testid=forbidden]')).not.toBeNull();

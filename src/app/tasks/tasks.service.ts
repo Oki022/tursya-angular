@@ -52,7 +52,10 @@ export class TasksService {
       .pipe(
         map((res: HttpResponse<Task[]>): TaskPage => {
           const tasks = res.body ?? [];
-          return { tasks, total: totalFromContentRange(res.headers.get('Content-Range')) ?? tasks.length };
+          return {
+            tasks,
+            total: totalFromContentRange(res.headers.get('Content-Range')) ?? tasks.length,
+          };
         }),
         catchError((e: unknown) =>
           e instanceof HttpErrorResponse && e.status === 416
@@ -70,7 +73,10 @@ export class TasksService {
   getById(id: string): Observable<TaskDetail | null> {
     if (!UUID_PATTERN.test(id)) return of(null);
     const params = new HttpParams()
-      .set('select', 'id,title,description,category,city,neighborhood,budget,created_at,user_id,status')
+      .set(
+        'select',
+        'id,title,description,category,city,neighborhood,budget,created_at,user_id,status',
+      )
       .set('id', `eq.${id}`)
       .set('limit', 1);
     return this.http.get<TaskDetail[]>(this.url, { params }).pipe(map((rows) => rows[0] ?? null));
@@ -101,15 +107,18 @@ export class TasksService {
    */
   update(id: string, input: TaskInput): Observable<{ pending: boolean }> {
     return this.http
-      .post<{ ok: boolean; error?: string; pending?: boolean }>(`${environment.supabaseUrl}/rest/v1/rpc/update_own_task`, {
-        _task_id: id,
-        _title: input.title,
-        _description: input.description,
-        _category: input.category,
-        _budget: input.budget,
-        _city: input.city,
-        _neighborhood: input.neighborhood,
-      })
+      .post<{ ok: boolean; error?: string; pending?: boolean }>(
+        `${environment.supabaseUrl}/rest/v1/rpc/update_own_task`,
+        {
+          _task_id: id,
+          _title: input.title,
+          _description: input.description,
+          _category: input.category,
+          _budget: input.budget,
+          _city: input.city,
+          _neighborhood: input.neighborhood,
+        },
+      )
       .pipe(
         catchError((e: unknown) => throwError(() => new TaskSaveError(serverErrorCode(e)))),
         map((r) => {
@@ -128,7 +137,9 @@ export class TasksService {
       .set('title', `eq.${title}`)
       .set('limit', 1);
     if (exceptId) params = params.set('id', `neq.${exceptId}`);
-    return this.http.get<{ id: string }[]>(this.url, { params }).pipe(map((rows) => rows.length > 0));
+    return this.http
+      .get<{ id: string }[]>(this.url, { params })
+      .pipe(map((rows) => rows.length > 0));
   }
 }
 
@@ -158,7 +169,10 @@ export function serverErrorCode(e: unknown): string {
  * separators (, ( )) are removed, spaces are squeezed. Fewer than 2 characters means "no search".
  */
 export function cleanSearch(text: string): string {
-  const cleaned = text.replace(/[*%,()\\]/g, ' ').replace(/\s+/g, ' ').trim();
+  const cleaned = text
+    .replace(/[*%,()\\]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
   return cleaned.length >= 2 ? cleaned.slice(0, 60) : '';
 }
 

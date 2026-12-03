@@ -1,4 +1,5 @@
-# Every push and pull request: unit tests, Playwright tests and a production build.
+# Every push and pull request: lint, formatting, unit tests with coverage, Playwright tests and a
+# production build.
 # Pushes to main also publish the build to GitHub Pages as the public demo
 # (https://oki022.github.io/tursya-angular/), which runs on a fake in-browser API (src/app/demo).
 name: CI
@@ -35,8 +36,15 @@ jobs:
             "  supabaseKey: 'ci-placeholder-key'," \
             "};" > src/environments/environment.development.ts
 
-      - name: Unit tests
-        run: npx ng test --watch=false
+      - name: Lint (ESLint, Angular rules, template accessibility)
+        run: npm run lint
+
+      - name: Formatting (Prettier)
+        run: npm run format:check
+
+      # Fails when coverage drops below the thresholds in angular.json.
+      - name: Unit tests with coverage
+        run: npm run test:coverage
 
       - name: Install the Playwright browser
         run: npx playwright install --with-deps chromium

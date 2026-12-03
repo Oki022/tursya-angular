@@ -18,7 +18,9 @@ describe('loadTaskPage effect', () => {
     const store = { select: () => new BehaviorSubject({ ...initialTaskListState, ...state }) };
     const service = { search: vi.fn(search) };
     const out: Action[] = [];
-    loadTaskPage(actions$, store as never, service as unknown as TasksService).subscribe((a) => out.push(a));
+    loadTaskPage(actions$, store as never, service as unknown as TasksService).subscribe((a) =>
+      out.push(a),
+    );
     return { actions$, service, out };
   }
 
@@ -37,9 +39,14 @@ describe('loadTaskPage effect', () => {
   });
 
   it('a failed request becomes "Page Failed", and the effect keeps working', () => {
-    const { actions$, out } = setup({ status: 'loading', query }, () => throwError(() => new Error('500')));
+    const { actions$, out } = setup({ status: 'loading', query }, () =>
+      throwError(() => new Error('500')),
+    );
     actions$.next(TaskListActions.queryChanged({ query }));
     actions$.next(TaskListActions.retry());
-    expect(out).toEqual([TasksApiActions.pageFailed({ query }), TasksApiActions.pageFailed({ query })]);
+    expect(out).toEqual([
+      TasksApiActions.pageFailed({ query }),
+      TasksApiActions.pageFailed({ query }),
+    ]);
   });
 });

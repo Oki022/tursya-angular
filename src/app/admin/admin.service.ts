@@ -42,7 +42,9 @@ export class AdminService {
   overview(months = 6): Observable<AdminOverview> {
     return forkJoin({
       stats: this.http.post<DashboardStats>(`${this.rpc}/admin_dashboard_stats`, {}),
-      months: this.http.post<RevenueMonth[]>(`${this.rpc}/admin_revenue_months`, { _months: months }),
+      months: this.http.post<RevenueMonth[]>(`${this.rpc}/admin_revenue_months`, {
+        _months: months,
+      }),
     });
   }
 }
@@ -50,5 +52,9 @@ export class AdminService {
 /** True when the server said "you are not staff" (403, or a FORBIDDEN error from the function). */
 export function isForbidden(error: unknown): boolean {
   if (!(error instanceof HttpErrorResponse)) return false;
-  return error.status === 401 || error.status === 403 || JSON.stringify(error.error ?? '').includes('FORBIDDEN');
+  return (
+    error.status === 401 ||
+    error.status === 403 ||
+    JSON.stringify(error.error ?? '').includes('FORBIDDEN')
+  );
 }

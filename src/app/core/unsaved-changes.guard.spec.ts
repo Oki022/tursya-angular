@@ -19,7 +19,10 @@ describe('unsavedChangesGuard', () => {
   });
 
   it('asks when there are changes, and follows the answer', () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const confirm = vi
+      .spyOn(window, 'confirm')
+      .mockReturnValueOnce(false)
+      .mockReturnValueOnce(true);
     expect(run(true)).toBe(false);
     expect(run(true)).toBe(true);
     expect(confirm).toHaveBeenCalledWith(LEAVE_QUESTION);

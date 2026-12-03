@@ -4,7 +4,13 @@ import { TestBed } from '@angular/core/testing';
 import { environment } from '../../environments/environment';
 import { supabaseInterceptor } from '../core/supabase.interceptor';
 import { TaskInput } from './task.model';
-import { PAGE_SIZE, TaskSaveError, TasksService, cleanSearch, totalFromContentRange } from './tasks.service';
+import {
+  PAGE_SIZE,
+  TaskSaveError,
+  TasksService,
+  cleanSearch,
+  totalFromContentRange,
+} from './tasks.service';
 
 describe('TasksService', () => {
   let service: TasksService;
@@ -12,7 +18,10 @@ describe('TasksService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(withInterceptors([supabaseInterceptor])), provideHttpClientTesting()],
+      providers: [
+        provideHttpClient(withInterceptors([supabaseInterceptor])),
+        provideHttpClientTesting(),
+      ],
     });
     service = TestBed.inject(TasksService);
     http = TestBed.inject(HttpTestingController);
@@ -38,7 +47,16 @@ describe('TasksService', () => {
     expect(req.request.headers.get('apikey')).toBe(environment.supabaseKey);
 
     req.flush(
-      [{ id: '1', title: 'Почистване на апартамент', category: 'pochistvane', city: 'София', budget: 80, created_at: '2026-11-10T10:00:00Z' }],
+      [
+        {
+          id: '1',
+          title: 'Почистване на апартамент',
+          category: 'pochistvane',
+          city: 'София',
+          budget: 80,
+          created_at: '2026-11-10T10:00:00Z',
+        },
+      ],
       { headers: { 'Content-Range': '0-0/23' } },
     );
     expect(result).toMatchObject({ total: 23, tasks: [{ id: '1' }] });
@@ -58,14 +76,19 @@ describe('TasksService', () => {
     service.search({ ...all, page: 9 }).subscribe((page) => (result = page));
     http
       .expectOne((r) => r.url.endsWith('/rest/v1/tasks'))
-      .flush({ code: 'PGRST103' }, { status: 416, statusText: 'Range Not Satisfiable', headers: { 'Content-Range': '*/7' } });
+      .flush(
+        { code: 'PGRST103' },
+        { status: 416, statusText: 'Range Not Satisfiable', headers: { 'Content-Range': '*/7' } },
+      );
     expect(result).toEqual({ tasks: [], total: 7 });
   });
 
   it('other errors are passed on to the page', () => {
     let failed = false;
     service.search(all).subscribe({ error: () => (failed = true) });
-    http.expectOne((r) => r.url.endsWith('/rest/v1/tasks')).flush(null, { status: 500, statusText: 'Server Error' });
+    http
+      .expectOne((r) => r.url.endsWith('/rest/v1/tasks'))
+      .flush(null, { status: 500, statusText: 'Server Error' });
     expect(failed).toBe(true);
   });
 
@@ -86,7 +109,18 @@ describe('TasksService', () => {
     const req = http.expectOne((r) => r.url.endsWith('/rest/v1/tasks'));
     expect(req.request.params.get('id')).toBe(`eq.${id}`);
     expect(req.request.params.get('select')).toContain('description');
-    req.flush([{ id, title: 'Смяна на гуми', description: 'Четири гуми.', category: 'avto', city: 'Шумен', neighborhood: null, budget: 40, created_at: '2026-11-10T10:00:00Z' }]);
+    req.flush([
+      {
+        id,
+        title: 'Смяна на гуми',
+        description: 'Четири гуми.',
+        category: 'avto',
+        city: 'Шумен',
+        neighborhood: null,
+        budget: 40,
+        created_at: '2026-11-10T10:00:00Z',
+      },
+    ]);
     expect(result).toMatchObject({ id, title: 'Смяна на гуми' });
   });
 
@@ -130,7 +164,10 @@ describe('TasksService', () => {
       service.create('user-1', input).subscribe({ error: (e) => (error = e) });
       http
         .expectOne((r) => r.method === 'POST')
-        .flush({ code: 'P0001', message: 'PHONE_NOT_VERIFIED' }, { status: 400, statusText: 'Bad Request' });
+        .flush(
+          { code: 'P0001', message: 'PHONE_NOT_VERIFIED' },
+          { status: 400, statusText: 'Bad Request' },
+        );
       expect(error).toBeInstanceOf(TaskSaveError);
       expect((error as TaskSaveError).code).toBe('PHONE_NOT_VERIFIED');
     });
@@ -139,13 +176,20 @@ describe('TasksService', () => {
       let result: unknown;
       service.update('t1', input).subscribe((r) => (result = r));
       const ok = http.expectOne((r) => r.url.endsWith('/rest/v1/rpc/update_own_task'));
-      expect(ok.request.body).toMatchObject({ _task_id: 't1', _title: input.title, _budget: 250, _city: 'Пловдив' });
+      expect(ok.request.body).toMatchObject({
+        _task_id: 't1',
+        _title: input.title,
+        _budget: 250,
+        _city: 'Пловдив',
+      });
       ok.flush({ ok: true, pending: true });
       expect(result).toEqual({ pending: true });
 
       let error: unknown;
       service.update('t1', input).subscribe({ error: (e) => (error = e) });
-      http.expectOne((r) => r.url.endsWith('/rest/v1/rpc/update_own_task')).flush({ ok: false, error: 'FORBIDDEN' });
+      http
+        .expectOne((r) => r.url.endsWith('/rest/v1/rpc/update_own_task'))
+        .flush({ ok: false, error: 'FORBIDDEN' });
       expect((error as TaskSaveError).code).toBe('FORBIDDEN');
     });
 

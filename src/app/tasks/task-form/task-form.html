@@ -22,7 +22,12 @@
       <ol class="steps" aria-label="Стъпки">
         @for (name of steps; track name; let i = $index) {
           <li [class.current]="i === step()" [class.done]="i < step()">
-            <button type="button" (click)="goTo(i)" [disabled]="i >= step()" [attr.aria-current]="i === step() ? 'step' : null">
+            <button
+              type="button"
+              (click)="goTo(i)"
+              [disabled]="i >= step()"
+              [attr.aria-current]="i === step() ? 'step' : null"
+            >
               <span class="num">{{ i + 1 }}</span> {{ name }}
             </button>
           </li>
@@ -35,14 +40,22 @@
             <legend class="sr-only">Какво трябва да се направи</legend>
 
             <label for="title">Заглавие</label>
-            <input id="title" formControlName="title" [attr.maxlength]="rules.title.max" placeholder="напр. Боядисване на две стаи" />
+            <input
+              id="title"
+              formControlName="title"
+              [attr.maxlength]="rules.title.max"
+              placeholder="напр. Боядисване на две стаи"
+            />
             @let titleCtrl = form.controls.what.controls.title;
             @if (titleCtrl.pending) {
               <p class="hint">Проверка…</p>
             } @else if (errorOf(titleCtrl); as err) {
               <p class="field-error">{{ err }}</p>
             } @else {
-              <p class="hint">{{ rules.title.min }}–{{ rules.title.max }} символа, поне {{ rules.title.minWords }} думи.</p>
+              <p class="hint">
+                {{ rules.title.min }}–{{ rules.title.max }} символа, поне
+                {{ rules.title.minWords }} думи.
+              </p>
             }
 
             <label for="category">Категория</label>
@@ -57,31 +70,54 @@
             }
 
             <label for="description">Описание</label>
-            <textarea id="description" formControlName="description" rows="5" [attr.maxlength]="rules.description.max"
-              placeholder="Какво точно трябва да се направи, кога, има ли материали…"></textarea>
+            <textarea
+              id="description"
+              formControlName="description"
+              rows="5"
+              [attr.maxlength]="rules.description.max"
+              placeholder="Какво точно трябва да се направи, кога, има ли материали…"
+            ></textarea>
             @let descCtrl = form.controls.what.controls.description;
             @if (errorOf(descCtrl); as err) {
               <p class="field-error">{{ err }}</p>
             } @else if (descCtrl.touched && form.controls.what.hasError('sameAsTitle')) {
               <p class="field-error">Описанието не може да повтаря заглавието.</p>
             } @else {
-              <p class="hint">{{ descCtrl.value.trim().length }} / поне {{ rules.description.min }} символа</p>
+              <p class="hint">
+                {{ descCtrl.value.trim().length }} / поне {{ rules.description.min }} символа
+              </p>
             }
 
             @if (!isEdit()) {
               <div class="details" formArrayName="details">
-                <p class="label">Подробности <span class="muted">(по желание, до {{ maxDetails }})</span></p>
+                <p class="label">
+                  Подробности <span class="muted">(по желание, до {{ maxDetails }})</span>
+                </p>
                 @for (ctrl of details.controls; track ctrl; let i = $index) {
                   <div class="detail-row">
-                    <input [formControlName]="i" [attr.aria-label]="'Подробност ' + (i + 1)" maxlength="80" placeholder="напр. Боята е осигурена" />
-                    <button type="button" class="icon" (click)="removeDetail(i)" [attr.aria-label]="'Махни подробност ' + (i + 1)">✕</button>
+                    <input
+                      [formControlName]="i"
+                      [attr.aria-label]="'Подробност ' + (i + 1)"
+                      maxlength="80"
+                      placeholder="напр. Боята е осигурена"
+                    />
+                    <button
+                      type="button"
+                      class="icon"
+                      (click)="removeDetail(i)"
+                      [attr.aria-label]="'Махни подробност ' + (i + 1)"
+                    >
+                      ✕
+                    </button>
                   </div>
                   @if (errorOf(ctrl); as err) {
                     <p class="field-error">{{ err }}</p>
                   }
                 }
                 @if (details.length < maxDetails) {
-                  <button type="button" class="link" (click)="addDetail()">+ Добави подробност</button>
+                  <button type="button" class="link" (click)="addDetail()">
+                    + Добави подробност
+                  </button>
                 }
               </div>
             }
@@ -110,7 +146,15 @@
             }
 
             <label for="budget">Бюджет (€)</label>
-            <input id="budget" type="number" inputmode="numeric" formControlName="budget" [min]="rules.budget.min" [max]="rules.budget.max" step="1" />
+            <input
+              id="budget"
+              type="number"
+              inputmode="numeric"
+              formControlName="budget"
+              [min]="rules.budget.min"
+              [max]="rules.budget.max"
+              step="1"
+            />
             @if (errorOf(form.controls.where.controls.budget, rules.budget); as err) {
               <p class="field-error">{{ err }}</p>
             }
@@ -122,7 +166,10 @@
           <div class="review" data-testid="review">
             <h2>{{ v.what.title }}</h2>
             <p class="meta">
-              {{ v.what.category | categoryName }} · {{ v.where.city }}@if (v.where.neighborhood) {, {{ v.where.neighborhood }}}
+              {{ v.what.category | categoryName }} · {{ v.where.city }}
+              @if (v.where.neighborhood) {
+                , {{ v.where.neighborhood }}
+              }
             </p>
             <p class="price">{{ v.where.budget | currency: 'EUR' : 'symbol' : '1.0-0' }}</p>
             <p class="description">{{ fullDescription() }}</p>
@@ -144,7 +191,9 @@
             </button>
           } @else {
             <button type="submit" class="primary" [disabled]="saving() || checking()">
-              {{ saving() || checking() ? 'Запазване…' : isEdit() ? 'Запази промените' : 'Публикувай' }}
+              {{
+                saving() || checking() ? 'Запазване…' : isEdit() ? 'Запази промените' : 'Публикувай'
+              }}
             </button>
           }
         </div>

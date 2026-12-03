@@ -50,7 +50,9 @@ test.describe('sign-in and admin page', () => {
     await expect(page.getByTestId('signed-in-as')).toHaveText('client@example.com');
   });
 
-  test('admin page: login first, no access for a normal user, numbers for staff', async ({ page }) => {
+  test('admin page: login first, no access for a normal user, numbers for staff', async ({
+    page,
+  }) => {
     await mockSupabase(page);
 
     await page.goto('/admin');
@@ -81,7 +83,9 @@ test.describe('sign-in and admin page', () => {
 });
 
 test.describe('search and pages', () => {
-  test('typing searches once after a short pause; the search is in the address and survives a reload', async ({ page }) => {
+  test('typing searches once after a short pause; the search is in the address and survives a reload', async ({
+    page,
+  }) => {
     const requests = await mockSupabase(page);
     await page.goto('/');
     await expect(page.getByTestId('task-card')).toHaveCount(2);
@@ -111,7 +115,9 @@ test.describe('search and pages', () => {
     await expect(page.getByTestId('task-card')).toHaveCount(2);
   });
 
-  test('pages: next and back, the page is in the address, a page after the last one moves to the last', async ({ page }) => {
+  test('pages: next and back, the page is in the address, a page after the last one moves to the last', async ({
+    page,
+  }) => {
     await mockSupabase(page, manyTasks(12));
     await page.goto('/');
     await expect(page.getByTestId('page-info')).toHaveText('Страница 1 от 3');
@@ -165,7 +171,9 @@ test.describe('create and edit a task', () => {
     await expect(page.getByRole('heading', { name: 'Нова задача' })).toBeVisible();
   });
 
-  test('new task in three steps: errors per step, detail lines, publish, then it is first in the list', async ({ page }) => {
+  test('new task in three steps: errors per step, detail lines, publish, then it is first in the list', async ({
+    page,
+  }) => {
     await mockSupabase(page);
     await signInAs(page, USER_EMAIL);
     await page.getByRole('link', { name: '+ Нова задача' }).click();
@@ -242,7 +250,10 @@ test.describe('create and edit a task', () => {
     await page.getByLabel('Заглавие').fill('Нещо започнато');
 
     const questions: string[] = [];
-    page.once('dialog', (d) => { questions.push(d.message()); void d.dismiss(); });
+    page.once('dialog', (d) => {
+      questions.push(d.message());
+      void d.dismiss();
+    });
     await page.getByRole('link', { name: 'ТърсяБГ' }).click();
     await expect(page).toHaveURL('/new');
     expect(questions[0]).toContain('незапазени промени');
@@ -271,13 +282,17 @@ test.describe('create and edit a task', () => {
     await page.getByLabel('Бюджет (€)').fill('180');
     await page.getByRole('button', { name: 'Напред →' }).click();
     await page.getByRole('button', { name: 'Публикувай' }).click();
-    await expect(page.getByRole('alert')).toHaveText('Потвърди телефона си в профила, за да публикуваш задачи.');
+    await expect(page.getByRole('alert')).toHaveText(
+      'Потвърди телефона си в профила, за да публикуваш задачи.',
+    );
     await expect(page).toHaveURL('/new');
   });
 });
 
 test.describe('NgRx: saved tasks and the list cache', () => {
-  test('save from the list: the header counts it, it survives a reload, the task page agrees, /saved removes it', async ({ page }) => {
+  test('save from the list: the header counts it, it survives a reload, the task page agrees, /saved removes it', async ({
+    page,
+  }) => {
     await mockSupabase(page);
     await page.goto('/');
     await expect(page.getByTestId('saved-link')).toHaveText('Запазени');
@@ -289,8 +304,14 @@ test.describe('NgRx: saved tasks and the list cache', () => {
 
     await page.reload();
     await expect(page.getByTestId('saved-link')).toHaveText('Запазени (1)');
-    await page.getByTestId('task-card').filter({ hasText: 'Смяна на гуми' }).getByRole('link').click();
-    await expect(page.getByRole('button', { name: 'Махни от запазените' })).toContainText('Запазена');
+    await page
+      .getByTestId('task-card')
+      .filter({ hasText: 'Смяна на гуми' })
+      .getByRole('link')
+      .click();
+    await expect(page.getByRole('button', { name: 'Махни от запазените' })).toContainText(
+      'Запазена',
+    );
 
     await page.getByTestId('saved-link').click();
     await expect(page.getByTestId('saved-item')).toHaveCount(1);
@@ -307,12 +328,18 @@ test.describe('NgRx: saved tasks and the list cache', () => {
     await other.goto('/saved');
     await expect(other.getByText('Още нямаш запазени задачи.')).toBeVisible();
 
-    await page.getByTestId('task-card').first().getByRole('button', { name: 'Запази задачата' }).click();
+    await page
+      .getByTestId('task-card')
+      .first()
+      .getByRole('button', { name: 'Запази задачата' })
+      .click();
     await expect(other.getByTestId('saved-link')).toHaveText('Запазени (1)');
     await expect(other.getByTestId('saved-item')).toHaveCount(1);
   });
 
-  test('back from a task shows the list from the store, without asking the server again', async ({ page }) => {
+  test('back from a task shows the list from the store, without asking the server again', async ({
+    page,
+  }) => {
     const requests = await mockSupabase(page, manyTasks(12));
     await page.goto('/?page=2');
     await expect(page.getByTestId('page-info')).toHaveText('Страница 2 от 3');

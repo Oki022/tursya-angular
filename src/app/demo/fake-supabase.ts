@@ -1,5 +1,12 @@
 import { taskContentIssue } from '../tasks/task-rules';
-import { DEMO_ADMIN_EMAIL, DEMO_MONTHS, DEMO_PASSWORD, DEMO_STATS, DemoTaskRow, demoUserId } from './demo-data';
+import {
+  DEMO_ADMIN_EMAIL,
+  DEMO_MONTHS,
+  DEMO_PASSWORD,
+  DEMO_STATS,
+  DemoTaskRow,
+  demoUserId,
+} from './demo-data';
 
 /** The parts of an HTTP request the fake backend looks at. */
 export interface FakeRequest {
@@ -57,9 +64,15 @@ export class FakeSupabase {
       return this.listTasks(url.searchParams, (req.prefer ?? '').includes('count=exact'), me);
     }
     if (req.method === 'POST' && route === '/rest/v1/tasks') {
-      return this.insertTask(req.body, url.searchParams, (req.prefer ?? '').includes('return=representation'), me);
+      return this.insertTask(
+        req.body,
+        url.searchParams,
+        (req.prefer ?? '').includes('return=representation'),
+        me,
+      );
     }
-    if (req.method === 'POST' && route === '/rest/v1/rpc/update_own_task') return this.updateOwnTask(req.body, me);
+    if (req.method === 'POST' && route === '/rest/v1/rpc/update_own_task')
+      return this.updateOwnTask(req.body, me);
     if (req.method === 'POST' && route === '/auth/v1/token') return this.signIn(req.body);
     if (req.method === 'POST' && route.startsWith('/rest/v1/rpc/admin_')) {
       return this.adminRpc(route.slice('/rest/v1/rpc/'.length), req.authorization);
@@ -84,7 +97,10 @@ export class FakeSupabase {
         const pattern = likeToRegExp(value.slice(6));
         rows = rows.filter((t) => pattern.test(column(t)));
       } else {
-        return { status: 400, body: { message: `Filter not supported in the demo: ${key}=${value}` } };
+        return {
+          status: 400,
+          body: { message: `Filter not supported in the demo: ${key}=${value}` },
+        };
       }
     }
 
@@ -107,11 +123,17 @@ export class FakeSupabase {
     if (offset > 0 && offset >= total) {
       // Like PostgREST: a range after the last row is "416 Range Not Satisfiable".
       if (withCount) headers['Content-Range'] = `*/${total}`;
-      return { status: 416, body: { code: 'PGRST103', message: 'Requested range not satisfiable' }, headers };
+      return {
+        status: 416,
+        body: { code: 'PGRST103', message: 'Requested range not satisfiable' },
+        headers,
+      };
     }
     rows = rows.slice(offset, offset + limit);
     if (withCount) {
-      headers['Content-Range'] = rows.length ? `${offset}-${offset + rows.length - 1}/${total}` : `*/${total}`;
+      headers['Content-Range'] = rows.length
+        ? `${offset}-${offset + rows.length - 1}/${total}`
+        : `*/${total}`;
     }
 
     const select = params.get('select');
@@ -119,13 +141,29 @@ export class FakeSupabase {
     return { status: 200, body, headers };
   }
 
-  private insertTask(body: unknown, params: URLSearchParams, returnRow: boolean, me: string | null): FakeResponse {
-    if (!me) return { status: 401, body: { code: '42501', message: 'permission denied for table tasks' } };
+  private insertTask(
+    body: unknown,
+    params: URLSearchParams,
+    returnRow: boolean,
+    me: string | null,
+  ): FakeResponse {
+    if (!me)
+      return { status: 401, body: { code: '42501', message: 'permission denied for table tasks' } };
     const b = (body ?? {}) as Partial<DemoTaskRow>;
     if (b.user_id !== me) {
-      return { status: 403, body: { code: '42501', message: 'new row violates row-level security policy for table "tasks"' } };
+      return {
+        status: 403,
+        body: {
+          code: '42501',
+          message: 'new row violates row-level security policy for table "tasks"',
+        },
+      };
     }
-    const issue = taskContentIssue(String(b.title ?? ''), String(b.description ?? ''), toNumber(b.budget));
+    const issue = taskContentIssue(
+      String(b.title ?? ''),
+      String(b.description ?? ''),
+      toNumber(b.budget),
+    );
     if (issue) return raised(`CONTENT_QUALITY:${issue}`);
     if (!b.category || !b.city) return raised('INVALID_INPUT');
 
@@ -177,7 +215,10 @@ export class FakeSupabase {
   private signIn(body: unknown): FakeResponse {
     const { email, password } = (body ?? {}) as { email?: string; password?: string };
     if (!email || password !== DEMO_PASSWORD) {
-      return { status: 400, body: { error: 'invalid_grant', error_description: 'Invalid login credentials' } };
+      return {
+        status: 400,
+        body: { error: 'invalid_grant', error_description: 'Invalid login credentials' },
+      };
     }
     // The token carries the email, so it still works after a page reload (the app keeps the
     // session in sessionStorage, while this backend starts fresh on every load).
@@ -189,7 +230,8 @@ export class FakeSupabase {
   }
 
   private adminRpc(name: string, authorization: string | null): FakeResponse {
-    if (userIdFrom(authorization) !== demoUserId(DEMO_ADMIN_EMAIL)) return { status: 400, body: { code: 'P0001', message: 'FORBIDDEN' } };
+    if (userIdFrom(authorization) !== demoUserId(DEMO_ADMIN_EMAIL))
+      return { status: 400, body: { code: 'P0001', message: 'FORBIDDEN' } };
     if (name === 'admin_dashboard_stats') return { status: 200, body: DEMO_STATS };
     if (name === 'admin_revenue_months') return { status: 200, body: DEMO_MONTHS };
     return { status: 404, body: { message: `Unknown function ${name}` } };
@@ -204,7 +246,9 @@ const CREATED_ID_PREFIX = '00000000-0000-4000-a000-';
 /** The signed-in user's id from "Bearer demo-token.<email>", or null. */
 function userIdFrom(authorization: string | null): string | null {
   const token = authorization?.startsWith('Bearer ') ? authorization.slice(7) : '';
-  return token.startsWith(TOKEN_PREFIX) ? demoUserId(decodeURIComponent(token.slice(TOKEN_PREFIX.length))) : null;
+  return token.startsWith(TOKEN_PREFIX)
+    ? demoUserId(decodeURIComponent(token.slice(TOKEN_PREFIX.length)))
+    : null;
 }
 
 /** A trigger's RAISE EXCEPTION as PostgREST returns it. */

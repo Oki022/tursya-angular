@@ -4,9 +4,21 @@ import { provideStore, provideState, Store } from '@ngrx/store';
 import { TaskFormActions } from '../tasks/state/task-list.actions';
 import { SaveButton } from './save-button';
 import { SAVED_STORAGE_KEY, readSaved } from './saved-storage';
-import { MAX_SAVED, SavedActions, SavedStorageActions, SavedTask, savedFeature } from './saved.feature';
+import {
+  MAX_SAVED,
+  SavedActions,
+  SavedStorageActions,
+  SavedTask,
+  savedFeature,
+} from './saved.feature';
 
-const t = (n: number): SavedTask => ({ id: `t${n}`, title: `Задача ${n}`, category: 'avto', city: 'Варна', budget: n });
+const t = (n: number): SavedTask => ({
+  id: `t${n}`,
+  title: `Задача ${n}`,
+  category: 'avto',
+  city: 'Варна',
+  budget: n,
+});
 const { reducer } = savedFeature;
 
 describe('saved tasks', () => {
@@ -17,7 +29,10 @@ describe('saved tasks', () => {
     s = reducer(s, SavedActions.toggle({ task: t(1) }));
     expect(s.items.map((x) => x.id)).toEqual(['t2']);
 
-    let full = reducer(undefined, SavedStorageActions.restored({ items: Array.from({ length: MAX_SAVED }, (_, i) => t(i)) }));
+    let full = reducer(
+      undefined,
+      SavedStorageActions.restored({ items: Array.from({ length: MAX_SAVED }, (_, i) => t(i)) }),
+    );
     full = reducer(full, SavedActions.toggle({ task: t(999) }));
     expect(full.items.length).toBe(MAX_SAVED);
     expect(full.items[0].id).toBe('t999');
@@ -31,10 +46,23 @@ describe('saved tasks', () => {
       s,
       TaskFormActions.taskSaved({
         id: 't1',
-        task: { title: 'Ново заглавие', description: 'x', category: 'remonti', city: 'Русе', neighborhood: null, budget: 70 },
+        task: {
+          title: 'Ново заглавие',
+          description: 'x',
+          category: 'remonti',
+          city: 'Русе',
+          neighborhood: null,
+          budget: 70,
+        },
       }),
     );
-    expect(s.items[0]).toEqual({ id: 't1', title: 'Ново заглавие', category: 'remonti', city: 'Русе', budget: 70 });
+    expect(s.items[0]).toEqual({
+      id: 't1',
+      title: 'Ново заглавие',
+      category: 'remonti',
+      city: 'Русе',
+      budget: 70,
+    });
   });
 
   it('reads the stored list defensively', () => {
@@ -48,7 +76,10 @@ describe('saved tasks', () => {
   it('two buttons for the same task share one state through the store', async () => {
     @Component({
       imports: [SaveButton],
-      template: `<app-save-button id="a" [task]="task()" /><app-save-button id="b" [task]="task()" />`,
+      template: `<app-save-button id="a" [task]="task()" /><app-save-button
+          id="b"
+          [task]="task()"
+        />`,
     })
     class Host {
       task = signal(t(1));
