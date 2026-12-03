@@ -44,8 +44,9 @@
         }
 
         @for (task of s.tasks; track task.id) {
-          <a class="card" data-testid="task-card" [routerLink]="['/task', task.id]">
-            <h2>{{ task.title }}</h2>
+          <article class="card" data-testid="task-card">
+            <app-save-button class="save" [task]="task" />
+            <h2><a class="card-link" [routerLink]="['/task', task.id]">{{ task.title }}</a></h2>
             <p class="meta">
               {{ task.category | categoryName }}
               @if (task.city) { · {{ task.city }} }
@@ -58,7 +59,7 @@
                 По договаряне
               }
             </p>
-          </a>
+          </article>
         } @empty {
           <div class="empty" aria-live="polite" data-testid="empty">
             <p class="muted">

@@ -1,16 +1,15 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, DestroyRef, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
-import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { Component, DestroyRef, computed, effect, inject, input, linkedSignal } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { catchError, debounceTime, distinctUntilChanged, filter, map, of, startWith, switchMap } from 'rxjs';
+import { Store } from '@ngrx/store';
+import { debounceTime, distinctUntilChanged, filter, map } from 'rxjs';
+import { SaveButton } from '../../saved/save-button';
 import { CategoryNamePipe } from '../category-name.pipe';
-import { CATEGORIES, Task } from '../task.model';
-import { PAGE_SIZE, TaskQuery, TasksService } from '../tasks.service';
-
-type ListState =
-  | { status: 'loading' }
-  | { status: 'error' }
-  | { status: 'ready'; tasks: Task[]; total: number };
+import { CATEGORIES } from '../task.model';
+import { TaskQuery } from '../tasks.service';
+import { TaskListActions } from '../state/task-list.actions';
+import { sameQuery, taskListFeature } from '../state/task-list.feature';
 
 /** How long to wait after the last key press before searching. */
 export const SEARCH_DEBOUNCE_MS = 300;
@@ -24,12 +23,12 @@ export const SEARCH_DEBOUNCE_MS = 300;
  */
 @Component({
   selector: 'app-task-list',
-  imports: [RouterLink, CategoryNamePipe, CurrencyPipe, DatePipe],
+  imports: [RouterLink, CategoryNamePipe, CurrencyPipe, DatePipe, SaveButton],
   templateUrl: './task-list.html',
   styleUrl: './task-list.css',
 })
 export class TaskList {
-  private readonly tasksService = inject(TasksService);
+  private readonly store = inject(Store);
   private readonly router = inject(Router);
 
   /** Query parameters (undefined when missing from the URL). */
@@ -40,11 +39,15 @@ export class TaskList {
   protected readonly categories = Object.entries(CATEGORIES);
 
   /** The URL turned into a clean query: unknown category → all, bad page → 1. */
-  protected readonly query = computed<TaskQuery>(() => ({
-    q: (this.q() ?? '').trim(),
-    category: this.category() && this.category()! in CATEGORIES ? this.category()! : '',
-    page: parsePage(this.page()),
-  }));
+  protected readonly query = computed<TaskQuery>(
+    () => ({
+      q: (this.q() ?? '').trim(),
+      category: this.category() && this.category()! in CATEGORIES ? this.category()! : '',
+      page: parsePage(this.page()),
+    }),
+    // Same values → same query: no new dispatch when an unrelated parameter is touched.
+    { equal: (a, b) => a.q === b.q && a.category === b.category && a.page === b.page },
+  );
 
   /**
    * What is in the search box. linkedSignal: follows the URL (back button, shared link),
@@ -52,34 +55,27 @@ export class TaskList {
    */
   protected readonly searchText = linkedSignal(() => this.q() ?? '');
 
-  /** "Опитай отново" bumps this, which runs the same request again. */
-  private readonly retries = signal(0);
-
   /**
-   * URL query (+ retry) → HTTP request → state for the template.
-   * switchMap cancels the previous request when the query changes before it answered.
+   * The list lives in the NgRx store (tasks/state): this page only says which query the URL asks
+   * for, and shows what the store holds. Coming back to the same query shows the stored page at
+   * once; the request itself is made by an effect.
    */
-  protected readonly state = toSignal(
-    toObservable(computed(() => ({ query: this.query(), retry: this.retries() }))).pipe(
-      switchMap(({ query }) =>
-        this.tasksService.search(query).pipe(
-          map((page): ListState => ({ status: 'ready', ...page })),
-          catchError(() => of<ListState>({ status: 'error' })),
-          startWith<ListState>({ status: 'loading' }),
-        ),
-      ),
-    ),
-    { initialValue: { status: 'loading' } as ListState },
-  );
+  private readonly view = this.store.selectSignal(taskListFeature.selectView);
+  private readonly storedQuery = this.store.selectSignal(taskListFeature.selectQuery);
+  protected readonly pageCount = this.store.selectSignal(taskListFeature.selectPageCount);
 
-  protected readonly pageCount = computed(() => {
-    const s = this.state();
-    return s.status === 'ready' ? Math.max(1, Math.ceil(s.total / PAGE_SIZE)) : 1;
-  });
+  /** The stored page only when it belongs to the URL's query (not a page left from before). */
+  protected readonly state = computed(() =>
+    sameQuery(this.storedQuery(), this.query()) ? this.view() : ({ status: 'loading' } as const),
+  );
 
   protected readonly hasFilters = computed(() => this.query().q !== '' || this.query().category !== '');
 
   constructor() {
+    // URL → store, again whenever the query signal changes (NgRx's signal-based dispatch).
+    // The reducer decides whether the page must be loaded or is already there.
+    this.store.dispatch(() => TaskListActions.queryChanged({ query: this.query() }));
+
     // Typing searches 300 ms after the last key press, and only when the text really changed.
     toObservable(this.searchText)
       .pipe(
@@ -114,7 +110,7 @@ export class TaskList {
   }
 
   protected retry(): void {
-    this.retries.update((n) => n + 1);
+    this.store.dispatch(TaskListActions.retry());
   }
 
   /** Page links keep the other parameters; page 1 is the address without "page". */

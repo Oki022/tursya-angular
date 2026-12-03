@@ -1,3 +1,4 @@
+import { provideAppState } from '../../app-state';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -10,7 +11,7 @@ describe('TaskDetail page', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [TaskDetail],
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), provideAppState()],
     }).compileComponents();
   });
 

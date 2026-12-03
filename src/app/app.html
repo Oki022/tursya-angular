@@ -2,6 +2,7 @@
   <a routerLink="/" class="logo">ТърсяБГ</a>
   <span class="tag">{{ demo ? 'Angular demo · sample data' : 'Angular demo · test data' }}</span>
   <span class="spacer"></span>
+  <a routerLink="/saved" class="link" data-testid="saved-link">Запазени@if (savedCount() > 0) { ({{ savedCount() }})}</a>
   @if (auth.session(); as s) {
     <a routerLink="/new" class="link strong">+ Нова задача</a>
     <a routerLink="/admin" class="link">Статистика</a>

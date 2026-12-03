@@ -1,3 +1,4 @@
+import { provideAppState } from '../../app-state';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
@@ -26,6 +27,7 @@ describe('TaskForm', () => {
         ),
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideAppState(),
         { provide: AuthService, useValue: { session: signal({ userId: 'me', email: 'me@x.bg', accessToken: 't', expiresAt: 0 }) } },
       ],
     });

@@ -3,11 +3,13 @@ import { Component, DestroyRef, computed, effect, inject, input, signal } from '
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormArray, FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { Store } from '@ngrx/store';
 import { Observable, catchError, filter, interval, map, merge, of, startWith, switchMap, take } from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
 import { FlashService } from '../../core/flash.service';
 import { HasUnsavedChanges } from '../../core/unsaved-changes.guard';
 import { CategoryNamePipe } from '../category-name.pipe';
+import { TaskFormActions } from '../state/task-list.actions';
 import { CATEGORIES, TaskDetail, TaskInput } from '../task.model';
 import { BUDGET_RULE, DESCRIPTION_RULE, TITLE_RULE, issueMessage } from '../task-rules';
 import { TaskSaveError, TasksService } from '../tasks.service';
@@ -48,6 +50,7 @@ export class TaskForm implements HasUnsavedChanges {
   private readonly router = inject(Router);
   private readonly flash = inject(FlashService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly store = inject(Store);
 
   /** From the URL on /task/:id/edit; undefined on /new. */
   readonly id = input<string>();
@@ -217,6 +220,8 @@ export class TaskForm implements HasUnsavedChanges {
       next: ({ id: taskId, pending }) => {
         this.saving.set(false);
         this.saved = true;
+        // The stored list is out of date now; a saved copy of this task gets the new values.
+        this.store.dispatch(TaskFormActions.taskSaved({ id: taskId, task: input }));
         this.flash.show(
           pending
             ? 'Запазено. Задачата чака проверка и ще стане видима след нея.'

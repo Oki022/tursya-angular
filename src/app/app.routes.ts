@@ -6,8 +6,8 @@ import { TaskDetail } from './tasks/task-detail/task-detail';
 import { TaskList } from './tasks/task-list/task-list';
 
 /**
- * The list, a task and sign-in are in the main bundle. The form and the admin page are
- * lazy-loaded (loadComponent): their code is downloaded only when someone opens them.
+ * The list, a task and sign-in are in the main bundle. The form, the saved list and the admin
+ * page are lazy-loaded (loadComponent): their code is downloaded only when someone opens them.
  */
 export const routes: Routes = [
   { path: '', component: TaskList, title: 'Задачи · tursya-angular' },
@@ -27,6 +27,11 @@ export const routes: Routes = [
     title: 'Редакция · tursya-angular',
   },
   { path: 'login', component: Login, title: 'Вход · tursya-angular' },
+  {
+    path: 'saved',
+    loadComponent: () => import('./saved/saved-page').then((m) => m.SavedPage),
+    title: 'Запазени · tursya-angular',
+  },
   {
     path: 'admin',
     loadComponent: () => import('./admin/stats/stats').then((m) => m.AdminStats),

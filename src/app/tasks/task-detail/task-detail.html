@@ -35,9 +35,12 @@
             }
           </p>
           <p class="description">{{ s.task.description }}</p>
-          @if (isMine()) {
-            <a class="edit" [routerLink]="['/task', s.task.id, 'edit']">Редактирай</a>
-          }
+          <div class="actions">
+            <app-save-button [task]="s.task" [withText]="true" />
+            @if (isMine()) {
+              <a class="edit" [routerLink]="['/task', s.task.id, 'edit']">Редактирай</a>
+            }
+          </div>
         </article>
       }
     }

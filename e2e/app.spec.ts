@@ -275,3 +275,55 @@ test.describe('create and edit a task', () => {
     await expect(page).toHaveURL('/new');
   });
 });
+
+test.describe('NgRx: saved tasks and the list cache', () => {
+  test('save from the list: the header counts it, it survives a reload, the task page agrees, /saved removes it', async ({ page }) => {
+    await mockSupabase(page);
+    await page.goto('/');
+    await expect(page.getByTestId('saved-link')).toHaveText('Запазени');
+
+    const card = page.getByTestId('task-card').filter({ hasText: 'Смяна на гуми' });
+    await card.getByRole('button', { name: 'Запази задачата' }).click();
+    await expect(page).toHaveURL('/'); // the star did not open the task
+    await expect(page.getByTestId('saved-link')).toHaveText('Запазени (1)');
+
+    await page.reload();
+    await expect(page.getByTestId('saved-link')).toHaveText('Запазени (1)');
+    await page.getByTestId('task-card').filter({ hasText: 'Смяна на гуми' }).getByRole('link').click();
+    await expect(page.getByRole('button', { name: 'Махни от запазените' })).toContainText('Запазена');
+
+    await page.getByTestId('saved-link').click();
+    await expect(page.getByTestId('saved-item')).toHaveCount(1);
+    await page.getByRole('button', { name: `Махни ${TASKS[1].title}` }).click();
+    await expect(page.getByText('Още нямаш запазени задачи.')).toBeVisible();
+    await expect(page.getByTestId('saved-link')).toHaveText('Запазени');
+  });
+
+  test('another tab of the same browser follows the saved list', async ({ page, context }) => {
+    await mockSupabase(page);
+    await page.goto('/');
+    const other = await context.newPage();
+    await mockSupabase(other);
+    await other.goto('/saved');
+    await expect(other.getByText('Още нямаш запазени задачи.')).toBeVisible();
+
+    await page.getByTestId('task-card').first().getByRole('button', { name: 'Запази задачата' }).click();
+    await expect(other.getByTestId('saved-link')).toHaveText('Запазени (1)');
+    await expect(other.getByTestId('saved-item')).toHaveCount(1);
+  });
+
+  test('back from a task shows the list from the store, without asking the server again', async ({ page }) => {
+    const requests = await mockSupabase(page, manyTasks(12));
+    await page.goto('/?page=2');
+    await expect(page.getByTestId('page-info')).toHaveText('Страница 2 от 3');
+    const before = requests.length;
+
+    await page.getByTestId('task-card').first().getByRole('link').click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Задача 6');
+    await page.goBack();
+    await expect(page.getByTestId('page-info')).toHaveText('Страница 2 от 3');
+    await expect(page.getByTestId('loading')).toHaveCount(0);
+    // Only the task page asked for something; the list came from the store.
+    expect(requests.slice(before).filter((r) => r.includes('offset='))).toEqual([]);
+  });
+});

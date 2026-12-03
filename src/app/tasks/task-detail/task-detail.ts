@@ -4,6 +4,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { CategoryNamePipe } from '../category-name.pipe';
+import { SaveButton } from '../../saved/save-button';
 import { TaskDetail as TaskDetailModel } from '../task.model';
 import { TasksService } from '../tasks.service';
 import { AuthService } from '../../auth/auth.service';
@@ -17,7 +18,7 @@ type DetailState =
 /** Page "/task/:id": one task with its full description. */
 @Component({
   selector: 'app-task-detail',
-  imports: [RouterLink, CategoryNamePipe, CurrencyPipe, DatePipe],
+  imports: [RouterLink, CategoryNamePipe, CurrencyPipe, DatePipe, SaveButton],
   templateUrl: './task-detail.html',
   styleUrl: './task-detail.css',
 })

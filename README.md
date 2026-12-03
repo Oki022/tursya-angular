@@ -28,6 +28,8 @@ Demo sign-in: `admin@demo.bg` (staff) or `user@demo.bg`, password `demo1234`.
 - **Task detail** (`/task/:id`): full description; "not found" for hidden, deleted or broken links.
 - **New task** (`/new`) and **edit** (`/task/:id/edit`, author only): a form in three steps with the database's
   content rules checked while typing; the server checks them again and its refusals are shown in words.
+- **Saved tasks** (☆ on the list and the task page, `/saved`, a counter in the header): kept in the browser and
+  shared between tabs.
 - **Sign-in** (`/login`): email and password through the Supabase Auth REST API.
 - **Admin statistics** (`/admin`): user, task and revenue numbers, for staff only.
 
@@ -48,7 +50,10 @@ Demo sign-in: `admin@demo.bg` (staff) or `user@demo.bg`, password `demo1234`.
 | Reactive forms with validators | `auth/login` |
 | Reactive forms in depth: a `FormGroup` per step, `FormArray` (optional detail lines), custom validators built on the database's rules, a cross-field group validator, an async validator debounced with `timer` | `tasks/task-form` |
 | `CanDeactivate` guard and `beforeunload` for unsaved changes | `core/unsaved-changes.guard.ts`, `TaskForm` |
-| Lazy-loaded routes (`loadComponent`): the form and the admin page are separate chunks | `app.routes.ts` |
+| Lazy-loaded routes (`loadComponent`): the form, the saved list and the admin page are separate chunks | `app.routes.ts` |
+| NgRx Store: `createActionGroup`, `createFeature` with extra selectors, a reducer as a cache | `tasks/state`, `saved/saved.feature.ts` |
+| NgRx Effects (functional): loading with `switchMap`, `localStorage` and the `storage` event of other tabs | `task-list.effects.ts`, `saved.effects.ts` |
+| NgRx with signals: `selectSignal`, signal-based `dispatch(() => action)`; Redux DevTools in development | `TaskList`, `SaveButton`, `app.config.ts` |
 | Writing through PostgREST (`Prefer: return=representation`) and an RPC; database errors turned into messages | `TasksService`, `task-rules.ts` |
 | Custom pipe, built-in `date` / `currency` pipes with the Bulgarian locale | `category-name.pipe.ts`, `app.config.ts` |
 | Build-specific providers: a second interceptor serves the API from sample data in the demo build | `core/app-mode.ts`, `demo/` |
@@ -70,8 +75,8 @@ Demo sign-in: `admin@demo.bg` (staff) or `user@demo.bg`, password `demo1234`.
 
 | Type | Tool | Count | Command |
 |---|---|---|---|
-| Unit and component tests | Vitest, `TestBed`, `HttpTestingController`, `RouterTestingHarness` | 63 | `npm test` |
-| End-to-end tests | Playwright, Supabase API answered by the same fake API as the demo (`e2e/mock-api.ts`) | 16 | `npm run e2e` |
+| Unit and component tests | Vitest, `TestBed`, `HttpTestingController`, `RouterTestingHarness`; reducers, selectors and effects without `TestBed` | 77 | `npm test` |
+| End-to-end tests | Playwright, Supabase API answered by the same fake API as the demo (`e2e/mock-api.ts`) | 19 | `npm run e2e` |
 
 The end-to-end tests need no network, accounts or secrets, so they always see the same data. The app still
 makes real HTTP requests; they are caught at the network level and answered by `FakeSupabase`
@@ -79,6 +84,20 @@ makes real HTTP requests; they are caught at the network level and answered by `
 
 **CI** (`.github/workflows/ci.yml`, GitHub Actions): every push and pull request runs both test suites and a
 production build; pushes to `main` then publish the build to GitHub Pages.
+
+## Why NgRx here (and not everywhere)
+
+A store pays off when state is shared or must outlive a page. Two places in this app are like that:
+
+- **Saved tasks** are read and changed by four views (the list, the task page, the header, `/saved`) and must
+  survive reloads and follow other tabs. Actions describe what happened, the reducer is the one place that changes
+  the list, and effects do the side effects (`localStorage`, the `storage` event).
+- **The task list** is kept as a cache: going back from a task shows the page at once, with no request. Saving a
+  task (`Task Form / Task Saved`) marks it stale, and also updates a saved copy of that task.
+
+The URL stays the source of truth for the query, and forms keep their own state: putting those in the store would
+add code without adding anything. Signal-based alternatives (NgRx SignalStore, a service with signals) would also
+fit an app this size; the classic Store is used here because it is what most Angular teams run.
 
 ## A bug worth knowing about
 
@@ -114,5 +133,5 @@ npm run e2e    # Playwright tests (needs: npx playwright install chromium)
 
 ## Built with
 
-Angular 22, TypeScript, RxJS, Vitest, Playwright, Supabase (REST and Auth), GitHub Actions, GitHub Pages.
+Angular 22, NgRx 22, TypeScript, RxJS, Vitest, Playwright, Supabase (REST and Auth), GitHub Actions, GitHub Pages.
 Developed step by step with an AI coding assistant (Claude); I ran, checked and tested every step.
