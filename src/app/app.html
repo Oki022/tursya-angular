@@ -1,6 +1,6 @@
 <header class="top">
   <a routerLink="/" class="logo">ТърсяБГ</a>
-  <span class="tag">Angular demo · test data</span>
+  <span class="tag">{{ demo ? 'Angular demo · sample data' : 'Angular demo · test data' }}</span>
   <span class="spacer"></span>
   @if (auth.session(); as s) {
     <a routerLink="/admin" class="link">Статистика</a>

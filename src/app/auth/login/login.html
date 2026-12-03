@@ -1,6 +1,13 @@
 <section class="login">
   <h1>Вход</h1>
-  <p class="muted">Тестов профил от тестовата база (не от tursya.bg).</p>
+  @if (demo; as d) {
+    <p class="muted" data-testid="demo-accounts">
+      Демо профили (парола <code>{{ d.password }}</code>): <code>{{ d.admin }}</code> (администратор) или
+      <code>{{ d.user }}</code>. Данните са примерни.
+    </p>
+  } @else {
+    <p class="muted">Тестов профил от тестовата база (не от tursya.bg).</p>
+  }
 
   <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
     <label for="email">Имейл</label>

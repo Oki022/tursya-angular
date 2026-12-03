@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { AuthService } from './auth/auth.service';
+import { DEMO_MODE } from './core/app-mode';
 
 /** Root component: the header and the place where the current page is shown. */
 @Component({
@@ -11,6 +12,7 @@ import { AuthService } from './auth/auth.service';
 })
 export class App {
   protected readonly auth = inject(AuthService);
+  protected readonly demo = DEMO_MODE;
   private readonly router = inject(Router);
 
   protected signOut(): void {

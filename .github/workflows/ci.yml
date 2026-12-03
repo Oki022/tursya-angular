@@ -1,0 +1,74 @@
+# Every push and pull request: unit tests, Playwright tests and a production build.
+# Pushes to main also publish the build to GitHub Pages as the public demo
+# (https://oki022.github.io/tursya-angular/), which runs on a fake in-browser API (src/app/demo).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # The real file (Supabase test project) is never committed. The tests do not call
+      # Supabase, they only need some address and key to check the headers.
+      - name: Placeholder development settings
+        run: |
+          printf "%s\n" \
+            "export const environment = {" \
+            "  supabaseUrl: 'https://ci-placeholder.supabase.co'," \
+            "  supabaseKey: 'ci-placeholder-key'," \
+            "};" > src/environments/environment.development.ts
+
+      - name: Unit tests
+        run: npx ng test --watch=false
+
+      - name: Install the Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Playwright tests
+        run: npm run e2e
+
+      - name: Build the public demo
+        run: |
+          npx ng build --base-href /tursya-angular/
+          # GitHub Pages has no server-side routing: unknown paths get 404.html, which is the
+          # app itself, so links like /tursya-angular/task/<id> also work after a reload.
+          cp dist/tursya-angular/browser/index.html dist/tursya-angular/browser/404.html
+
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          path: dist/tursya-angular/browser
+
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

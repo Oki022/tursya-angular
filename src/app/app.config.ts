@@ -4,7 +4,9 @@ import localeBg from '@angular/common/locales/bg';
 import { ApplicationConfig, LOCALE_ID, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { routes } from './app.routes';
+import { DEMO_MODE } from './core/app-mode';
 import { supabaseInterceptor } from './core/supabase.interceptor';
+import { demoBackendInterceptor } from './demo/demo-backend.interceptor';
 
 // Bulgarian dates and money format ("12 ноем.", "300 €").
 registerLocaleData(localeBg);
@@ -14,7 +16,10 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     // withComponentInputBinding: route params such as :id arrive as component inputs.
     provideRouter(routes, withComponentInputBinding()),
-    provideHttpClient(withInterceptors([supabaseInterceptor])),
+    // In the public demo build the Supabase API is answered inside the browser (app/demo).
+    provideHttpClient(
+      withInterceptors(DEMO_MODE ? [supabaseInterceptor, demoBackendInterceptor] : [supabaseInterceptor]),
+    ),
     { provide: LOCALE_ID, useValue: 'bg' },
   ],
 };

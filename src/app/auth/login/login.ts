@@ -3,6 +3,8 @@ import { Component, inject, input, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../auth.service';
+import { DEMO_MODE } from '../../core/app-mode';
+import { DEMO_ADMIN_EMAIL, DEMO_PASSWORD, DEMO_USER_EMAIL } from '../../demo/demo-data';
 
 /** Page "/login": email + password form (reactive forms). */
 @Component({
@@ -25,6 +27,11 @@ export class Login {
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(6)]],
   });
+
+  /** Public demo: the sample accounts are shown on the page. */
+  protected readonly demo = DEMO_MODE
+    ? { admin: DEMO_ADMIN_EMAIL, user: DEMO_USER_EMAIL, password: DEMO_PASSWORD }
+    : null;
 
   protected readonly submitting = signal(false);
   protected readonly errorMessage = signal('');

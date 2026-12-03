@@ -1,10 +1,18 @@
 # tursya-angular
 
+[![CI](https://github.com/Oki022/tursya-angular/actions/workflows/ci.yml/badge.svg)](https://github.com/Oki022/tursya-angular/actions/workflows/ci.yml)
+
+**Live demo: https://oki022.github.io/tursya-angular/** (sample data, see below)
+
 A small Angular app I built to learn Angular on real data. It reads job posts ("tasks") from the
 Supabase backend of [tursya.bg](https://tursya.bg), a Bulgarian marketplace for local services that I build.
 
 The main site is written in React (TanStack Start). This project is **separate**: it does not change the site
 or its database, and it only connects to the Supabase **test** project.
+
+The **live demo** has no backend: the production build answers the same Supabase API calls inside the browser
+from sample data (`src/app/demo`), so anyone can try it without accounts or keys.
+Demo sign-in: `admin@demo.bg` (staff) or `user@demo.bg`, password `demo1234`.
 
 <p>
   <img src="docs/list.png" alt="Task list" width="240" />
@@ -32,6 +40,7 @@ or its database, and it only connects to the Supabase **test** project.
 | Route guard (`CanActivateFn`) | `auth/signed-in.guard.ts` |
 | Reactive forms with validators | `auth/login` |
 | Custom pipe, built-in `date` / `currency` pipes with the Bulgarian locale | `category-name.pipe.ts`, `app.config.ts` |
+| Build-specific providers: a second interceptor serves the API from sample data in the demo build | `core/app-mode.ts`, `demo/` |
 
 ## Security notes
 
@@ -42,15 +51,19 @@ or its database, and it only connects to the Supabase **test** project.
 - The access token is sent only to the Supabase project, never to other sites.
 - After sign-in the app only follows return paths inside the app (no open redirect).
 - No token refresh: after one hour you sign in again. That is enough for a demo.
+- The public demo contains no keys and makes no requests to Supabase.
 
 ## Tests
 
 | Type | Tool | Count | Command |
 |---|---|---|---|
-| Unit and component tests | Vitest, `TestBed`, `HttpTestingController` | 24 | `npm test` |
+| Unit and component tests | Vitest, `TestBed`, `HttpTestingController` | 29 | `npm test` |
 | End-to-end tests | Playwright, Supabase API replaced with fixed answers (`e2e/mock-api.ts`) | 6 | `npm run e2e` |
 
 The end-to-end tests need no network, accounts or secrets, so they always see the same data.
+
+**CI** (`.github/workflows/ci.yml`, GitHub Actions): every push and pull request runs both test suites and a
+production build; pushes to `main` then publish the build to GitHub Pages.
 
 ## Run locally
 
@@ -70,12 +83,13 @@ export const environment = {
 ```
 
 ```bash
-npm start      # http://localhost:4200
+npm start      # http://localhost:4200, against your Supabase project
+npm run build  # the demo build (sample data, no backend)
 npm test       # unit tests
 npm run e2e    # Playwright tests (needs: npx playwright install chromium)
 ```
 
 ## Built with
 
-Angular 22, TypeScript, RxJS, Vitest, Playwright, Supabase (REST and Auth).
+Angular 22, TypeScript, RxJS, Vitest, Playwright, Supabase (REST and Auth), GitHub Actions, GitHub Pages.
 Developed step by step with an AI coding assistant (Claude); I ran, checked and tested every step.
